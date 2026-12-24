@@ -55,3 +55,4 @@ aside{position:absolute;right:var(--d);top:var(--c);bottom:var(--p);width:min(42
 #clarao{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}#clarao.v{animation:cl .5s}@keyframes cl{0%{opacity:.9}100%{opacity:0}}
 @media(max-height:360px){#instr div{padding:0 10px;min-width:66px}#instr b{font-size:19px}}
 @media(prefers-reduced-motion:reduce){#aviso,button{transition:none}#clarao.v{animation:none}}
+.amostra{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}#oficina h3{margin-top:12px}button.carta{cursor:pointer;width:100%}button.carta.tem:disabled{opacity:.85}button.carta:not(.tem){opacity:.6}

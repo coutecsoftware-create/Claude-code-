@@ -32,4 +32,5 @@ export const SONDAS = [
   ['smart1', 'SMART-1', '2003', -34, -46, 300, 8, 'A primeira sonda europeia na Lua. Viajou com um motor de íons, fraquinho e muito econômico, e bateu na Lua de propósito em 2006.'],
   ['estacao', 'Estação Luápolis', 'Agora', -68, 60, 90, 19, 'O porto de cima da cidade. Aqui a nave ganha peças novas.'],
 ].map(([id, nome, ano, la, lo, alt, r, hist]) => ({ id, nome, ano, la, lo, alt: alt * 1000, r, hist }));
+F.radio = () =>  [[cil(1.1, 1.1, 1.8, 8), OU, { p: [0, 0, 0], a: .4 }], [cil(1.14, 1.14, .16, 8), CZ, { p: [0, .9, 0], a: .2 }], ...[-1, 1].flatMap(s => [cx(2.6, .05, 1.5, '#1D3D78', s * 2.7, 0, 0, { a: .46 }), cx(.5, .06, .1, CZ, s * 1.25, 0, 0)]), [bola(.16, 12, 8), '#FFB04A', { p: [0, -1.05, 0], a: .95 }], barra([0, .9, 0], [.5, 2.1, 0], .04, CZ), [torno([[0, 0], [.5, .06], [.95, .28], [1.15, .5], [1.1, .5], [.9, .32], [0, .05]], 26), BR, { p: [.5, 2.1, 0], r: [0, 0, -.9] }]];
 export const sonda = id => { const g = new T.Group(); g.add(peca(F[id]())); return g; };
