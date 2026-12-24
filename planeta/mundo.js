@@ -1,0 +1,112 @@
+// Gerador: roda fora da página, para o jogo não travar. Cria o mapa do planeta inteiro e depois as malhas dos pedaços perto de quem joga.
+import { N, C, NC, H, MAR, R, RB, NCOL, NCH, dir, col, daCol, pedaco, dentro, B, INFO, VAZADO, LUZ, regras, sorte, acaso } from './base.js';
+let G = null;
+
+function ruido(s) {
+  const r = sorte(s), p = new Uint8Array(512), t = Array.from({ length: 256 }, (_, i) => i); for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } for (let i = 0; i < 512; i++) p[i] = t[i & 255];
+  const g = (h, x, y, z) => { h &= 15; const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+  return (x, y, z) => { const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z); x -= a; y -= b; z -= c; const X = a & 255, Y = b & 255, Z = c & 255, u = x * x * x * (x * (x * 6 - 15) + 10), v = y * y * y * (y * (y * 6 - 15) + 10), w = z * z * z * (z * (z * 6 - 15) + 10), A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, D = p[X + 1] + Y, DA = p[D] + Z, DB = p[D + 1] + Z, m = (q, e, t) => q + (e - q) * t;
+    return m(m(m(g(p[AA], x, y, z), g(p[DA], x - 1, y, z), u), m(g(p[AB], x, y - 1, z), g(p[DB], x - 1, y - 1, z), u), v), m(m(g(p[AA + 1], x, y, z - 1), g(p[DA + 1], x - 1, y, z - 1), u), m(g(p[AB + 1], x, y - 1, z - 1), g(p[DB + 1], x - 1, y - 1, z - 1), u), v), w); };
+}
+const fbm = (n, x, y, z, o) => { let r = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { r += n(x * f, y * f, z * f) * a; a *= .5; f *= 2.03; } return r; }, degrau = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+export function gera(palavra, diz = () => {}) {
+  const g = regras(palavra), n1 = ruido(g.s ^ 11), n2 = ruido(g.s ^ 22), n3 = ruido(g.s ^ 33), alt = new Float32Array(NCOL), umi = new Float32Array(NCOL), tmp = new Float32Array(NCOL), v = [0, 0, 0];
+  for (let f = 0, c = 0; f < 6; f++) { diz(f / 9); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++, c++) { dir(f, i + .5, j + .5, v); const [x, y, z] = v, d = n2(x * 2.2, y * 2.2, z * 2.2) * .22; alt[c] = fbm(n1, x * 1.35 + d, y * 1.35 + d, z * 1.35 - d, 5); umi[c] = fbm(n3, x * 1.9 + 7, y * 1.9, z * 1.9, 3) + .5 + g.chuva; tmp[c] = 1.02 - Math.pow(Math.abs(y), 1.7) * 1.15 + fbm(n3, x * 3 - 9, y * 3, z * 3, 2) * .35 + g.calor; } }
+  // O nível do mar é escolhido para cobrir a fração do planeta que a palavra pediu.
+  const am = Float32Array.from({ length: 6000 }, (_, i) => alt[Math.floor((i + .5) * NCOL / 6000)]).sort(), mar = am[Math.floor(g.mar * 6000)];
+  for (let f = 0, c = 0; f < 6; f++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++, c++) { const e = alt[c] - mar; if (e < 0) { alt[c] = MAR + Math.max(-20, e * 62) - .6; continue; } dir(f, i + .5, j + .5, v); const [x, y, z] = v, m = degrau(-.02, .3, n2(x * 2.1 + 4, y * 2.1, z * 2.1)), k = 1 - Math.abs(fbm(n2, x * 4.2, y * 4.2 + 9, z * 4.2, 4)) * 2.1; alt[c] = Math.min(66, MAR + 1.1 + e * 24 + Math.max(0, k) ** 2 * m * 34 * g.relevo * Math.min(1, e * 7) + (fbm(n1, x * 14, y * 14, z * 14, 3) + .1) * 5 * Math.min(1, e * 9)); }
+  diz(.72);
+  // Água: enche as bacias a partir do mar, sempre pela parte mais baixa. Quem encheu quem diz para onde o rio corre.
+  const BAL = 64, cab = new Int32Array(80 * BAL).fill(-1), prox = new Int32Array(NCOL), pai = new Int32Array(NCOL).fill(-1), cheio = new Float32Array(NCOL), visto = new Uint8Array(NCOL), ordem = new Int32Array(NCOL), viz = new Int32Array(4); let no = 0;
+  const vizinhas = c => { const [f, i, j] = daCol(c); viz[0] = i + 1 < N ? c + 1 : col(f, i + 1, j); viz[1] = i ? c - 1 : col(f, i - 1, j); viz[2] = j + 1 < N ? c + N : col(f, i, j + 1); viz[3] = j ? c - N : col(f, i, j - 1); }, poe = c => { const q = Math.min(cab.length - 1, Math.max(0, cheio[c] * BAL | 0)); prox[c] = cab[q]; cab[q] = c; };
+  for (let c = 0; c < NCOL; c++) if (alt[c] < MAR + 1) { visto[c] = 1; cheio[c] = MAR + .9; if (c % N && c % N < N - 1) { if (alt[c + 1] < MAR + 1 && alt[c - 1] < MAR + 1 && alt[Math.min(NCOL - 1, c + N)] < MAR + 1 && alt[Math.max(0, c - N)] < MAR + 1) continue; } poe(c); }
+  for (let q = 0; q < cab.length; q++) while (cab[q] >= 0) { const c = cab[q]; cab[q] = prox[c]; ordem[no++] = c; vizinhas(c); for (const d of viz) if (!visto[d]) { visto[d] = 1; pai[d] = c; cheio[d] = Math.max(alt[d] + acaso(d, 5) * .25, cheio[c]); poe(d); } }
+  const chuva = new Float32Array(NCOL), nivel = new Uint8Array(NCOL), LIM = 520; for (let t = no - 1; t >= 0; t--) { const c = ordem[t], p = pai[c]; if (p < 0) continue; chuva[c] += Math.max(.05, umi[c]); chuva[p] += chuva[c]; }
+  // Leito dos rios, mais largo conforme junta água. Depois os vales: a encosta não pode ser íngreme demais perto do rio.
+  const teto = new Float32Array(NCOL).fill(1e9), fila = []; diz(.8);
+  for (let t = 0; t < no; t++) { const c = ordem[t]; if (alt[c] < MAR + 1) continue; if (cheio[c] - alt[c] > 1.4 && umi[c] > .34) { nivel[c] = cheio[c] | 0; continue; } if (chuva[c] < LIM) continue; const larg = Math.min(3, Math.log2(chuva[c] / LIM) * .75 | 0), L = Math.max(MAR, (cheio[c] | 0) - 1), [f, i, j] = daCol(c); for (let a = -larg; a <= larg; a++) for (let b = -larg; b <= larg; b++) { if (a * a + b * b > larg * larg + .5) continue; const d = col(f, i + a, j + b); if (alt[d] < MAR + 1) continue; if (!nivel[d] || nivel[d] > L) { nivel[d] = L; } alt[d] = Math.min(alt[d], L - 1 - (larg > 1 && a * a + b * b < larg ? 1 : 0)); teto[d] = L + 1; fila.push(d); } }
+  for (let t = 0; t < fila.length && fila.length < 4e6; t++) { const c = fila[t], m = teto[c] + .62 + acaso(c, 3) * .5; vizinhas(c); for (const d of viz) if (alt[d] > m && teto[d] > m && !nivel[d]) { teto[d] = m; alt[d] = m; fila.push(d); } }
+  const h = new Uint8Array(NCOL), w = new Uint8Array(NCOL), b = new Uint8Array(NCOL); for (let c = 0; c < NCOL; c++) { h[c] = Math.max(4, alt[c] | 0); w[c] = nivel[c] && nivel[c] > h[c] ? nivel[c] : h[c] < MAR ? MAR : 0; }
+  for (let c = 0; c < NCOL; c++) if (w[c] > MAR) { vizinhas(c); for (const d of viz) if (!w[d] && h[d] < w[c]) h[d] = w[c]; }
+  for (let c = 0; c < NCOL; c++) { const t = tmp[c] - Math.max(0, h[c] - MAR - 8) * .018, u = umi[c]; b[c] = w[c] === MAR && h[c] < MAR ? 0 : h[c] <= MAR + 1 && t > .22 ? 1 : t < .2 ? 8 : h[c] > MAR + 25 ? 9 : t < .42 ? 7 : t > .78 ? (u < .4 ? 6 : u < .56 ? 5 : 4) : u < .36 && t > .66 ? 6 : u < .52 ? 2 : 3; }
+  // Sete faróis, em terra firme e bem longe um do outro.
+  const r = sorte(g.s ^ 77), far = [], P = []; for (let q = 0; q < 7; q++) { let m = -1, md = -9; for (let t = 0; t < 240; t++) { const c = Math.floor(r() * NCOL), [f, i, j] = daCol(c); if (w[c] || h[c] > 58 || i < 4 || j < 4 || i > N - 5 || j > N - 5 || Math.abs(h[c] - h[c + 2]) > 1 || Math.abs(h[c] - h[c - 2 * N]) > 1) continue; const d = dir(f, i + .5, j + .5), k = P.length ? Math.min(...P.map(e => 1 - (d[0] * e[0] + d[1] * e[1] + d[2] * e[2]))) : 1 - Math.abs(d[1]); if (k > md) { md = k; m = c; } } if (m >= 0) { far.push(m); P.push(dir(...(([f, i, j]) => [f, i + .5, j + .5])(daCol(m)))); } }
+  G = { g, h, w, b, far, farSet: new Set(far), n1, n2, n3, ch: new Map(), ed: new Map() }; return G;
+}
+
+/* ---------- Blocos de um pedaço ---------- */
+const alt5 = (f, i, j) => { const a = Math.floor(i / 5), e = Math.floor(j / 5), s = f * 4099 + a * 131 + e * 7919 + G.g.s; return i - a * 5 === Math.floor(acaso(s, 1) * 5) && j - e * 5 === Math.floor(acaso(s, 2) * 5) ? acaso(s, 3) : 9; };
+const DENS = [0, .04, .1, .72, .95, .16, .14, .7, .05, .06];
+export function arvore(c) { if (G.w[c] || G.h[c] < MAR + 1 || G.farSet.has(c)) return 0; const b = G.b[c]; if (!DENS[b]) return 0; const [f, i, j] = daCol(c); if (alt5(f, i, j) > DENS[b]) return 0; if (b === 9 && G.h[c] > 60) return 0; return b === 6 ? 4 : b === 7 || b === 8 || b === 9 ? 2 : b === 4 ? 3 : b === 1 || b === 5 ? 5 : G.g.arvore === 1 ? 6 : 1; }
+const casca = c => { const b = G.b[c], h = G.h[c]; if (G.w[c]) return b === 0 ? B.areia : h % 3 ? B.areia : B.barro; return b === 1 || b === 6 ? B.areia : b === 5 ? B.seca : b === 8 ? B.neve : b === 9 ? (h > 57 - acaso(c, 8) * 5 ? B.neve : B.pedra) : b === 7 && acaso(c, 9) < .25 ? B.neve : B.grama; };
+export function blocos(id) {
+  let V = G.ch.get(id); if (V) { G.ch.delete(id); G.ch.set(id, V); return V; } V = new Uint8Array(C * C * H); const ci = id % NC, r = (id - ci) / NC, cj = r % NC, f = (r - cj) / NC, i0 = ci * C, j0 = cj * C, v = [0, 0, 0], { h, w, b, n1, n2, n3 } = G;
+  for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
+    const c = (f * N + j0 + j) * N + i0 + i, o = (j * C + i) * H, a = h[c], topo = casca(c), fundo = b[c] === 1 || b[c] === 6 || G.w[c] ? B.areia : b[c] === 9 ? B.pedra : B.terra; dir(f, i0 + i + .5, j0 + j + .5, v); V[o] = B.nucleo;
+    for (let k = 1; k <= a; k++) { let x = k === a ? topo : k > a - 3 ? fundo : B.pedra; const q = RB + k; if (x === B.pedra && k < a - 3) { const s = acaso(c, k + 100); if (s < .016) { const m = n3(v[0] * q * .13, v[1] * q * .13, v[2] * q * .13); x = m > .28 ? B.carvao : m < -.28 ? B.ferro : k < 16 && s < .006 ? B.cristal : x; } } V[o + k] = x;
+      if (k > 1 && (k < a - 4 || !w[c])) { const e = q * .055, t = n1(v[0] * e, v[1] * e, v[2] * e); if (t > -.075 && t < .075) { const u = n2(v[0] * e + 5, v[1] * e, v[2] * e); if (u > -.085 && u < .085) V[o + k] = B.ar; } } }
+    if (w[c]) for (let k = a + 1; k <= w[c]; k++) V[o + k] = k === w[c] && b[c] === 8 || b[c] === 0 && k === w[c] && Math.abs(v[1]) > .93 - G.g.calor * -.4 ? B.gelo : B.agua; else if (V[o + a] === B.grama || V[o + a] === B.seca) { const s = acaso(c, 7); if (s < .13) V[o + a + 1] = B.capim; else if (s < .155) V[o + a + 1] = B.flor; }
+  }
+  const poe = (i, j, k, x, forca) => { if (i < 0 || j < 0 || i >= C || j >= C || k < 1 || k > H - 2) return; const o = (j * C + i) * H + k; if (forca || !V[o] || V[o] === B.capim || V[o] === B.flor) V[o] = x; };
+  for (let j = -4; j < C + 4; j++) for (let i = -4; i < C + 4; i++) {
+    const c = col(f, i0 + i, j0 + j), a = h[c]; if (G.farSet.has(c)) { for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) for (let k = -3; k <= 10; k++) { const e = Math.max(Math.abs(x), Math.abs(y)); poe(i + x, j + y, a + k, k < 1 ? B.tijolo : k === 1 ? (e < 2 ? B.tijolo : B.ar) : k < 8 ? (e === 0 ? B.tijolo : B.ar) : k === 8 ? (e < 2 ? B.tijolo : B.ar) : k === 9 && !e ? B.cristal : B.ar, 1); } continue; }
+    const t = arvore(c); if (!t) continue; const s = acaso(c, 4), A = t === 3 ? 7 + s * 6 | 0 : t === 2 ? 6 + s * 4 | 0 : t === 4 ? 2 + s * 3 | 0 : t === 6 ? 4 + s * 5 | 0 : 4 + s * 3 | 0; poe(i, j, a, t === 4 ? B.areia : B.terra, 1);
+    if (t === 4) { for (let k = 1; k <= A; k++) poe(i, j, a + k, B.cacto, 1); continue; }
+    if (t === 2) for (let k = 2; k <= A + 1; k++) { const q = k > A ? 0 : Math.min(2, (A + 1 - k) % 3 + (k < A - 2 ? 1 : 0)); for (let x = -q; x <= q; x++) for (let y = -q; y <= q; y++) if (Math.abs(x) + Math.abs(y) <= q + (q > 1 ? 1 : 0)) poe(i + x, j + y, a + k, B.pinho); }
+    else if (t === 6) { const q = 2 + (s * 7 | 0) % 2; for (let x = -q; x <= q; x++) for (let y = -q; y <= q; y++) { const e = x * x + y * y; if (e <= q * q + 1) { if (e < (q - .4) * (q - .4)) poe(i + x, j + y, a + A + 1, B.chapeu); else poe(i + x, j + y, a + A, B.chapeu); } } }
+    else { const q = t === 3 ? 3 : t === 5 ? 3 : 2, z = t === 5 ? 1 : q; for (let x = -q; x <= q; x++) for (let y = -q; y <= q; y++) for (let k = -z; k <= z; k++) if ((x * x + y * y) / (q * q + .6) + k * k / (z * z + .4) <= 1 + acaso(c + x * 7 + y * 53, k + 9) * .25 - .1) poe(i + x, j + y, a + A + k, G.g.arvore === 2 && t === 1 && s > .6 ? B.chapeu : B.folha); }
+    for (let k = 1; k <= A; k++) poe(i, j, a + k, t === 6 ? B.talo : B.tronco, 1);
+  }
+  const e = G.ed.get(id); if (e) for (const k in e) V[k] = e[k]; G.ch.set(id, V); if (G.ch.size > 700) G.ch.delete(G.ch.keys().next().value); return V;
+}
+
+/* ---------- Malha: luz que se espalha, cantos escurecidos e só as faces que aparecem ---------- */
+const P = 10, S = C + 2 * P, DI = H, DJ = H * S, PASSO = [DI, -DI, DJ, -DJ, 1, -1];
+const CANTO = [[[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]], [[1, 1, 0], [0, 1, 0], [0, 1, 1], [1, 1, 1]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[0, 1, 0], [1, 1, 0], [1, 0, 0], [0, 0, 0]]];
+const L1 = [], L2 = []; for (let d = 0; d < 6; d++) for (let q = 0; q < 4; q++) { const e = [0, 1, 2].filter(a => a !== d >> 1), p = [DI, DJ, 1]; L1.push((CANTO[d][q][e[0]] ? 1 : -1) * p[e[0]]); L2.push((CANTO[d][q][e[1]] ? 1 : -1) * p[e[1]]); }
+const reg = new Uint8Array(S * S * H), ceu = new Uint8Array(S * S * H), fogo = new Uint8Array(S * S * H), chao = new Uint8Array(S * S);
+function espalha(L, niveis) { for (let q = 10; q > 1; q--) { const A = niveis[q]; for (let t = 0; t < A.length; t++) { const o = A[t]; if (L[o] !== q) continue; const c = o / H | 0, i = c % S, j = (c - i) / S, k = o - c * H; for (let d = 0; d < 6; d++) { if (d === 0 ? i === S - 1 : d === 1 ? !i : d === 2 ? j === S - 1 : d === 3 ? !j : d === 4 ? k === H - 1 : !k) continue; const x = o + PASSO[d], b = reg[x]; if (!VAZADO[b] && b !== B.folha && b !== B.pinho) continue; const n = q - (b === B.ar || b === B.vidro ? 1 : 2); if (n > L[x]) { L[x] = n; niveis[n].push(x); } } } } }
+export function malha(id) {
+  const ci = id % NC, r = (id - ci) / NC, cj = r % NC, f = (r - cj) / NC, i0 = ci * C, j0 = cj * C, cs = [], fs = Array.from({ length: 11 }, () => []), cn = Array.from({ length: 11 }, () => []); let ul = -1, uv = null, kmax = 0;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const c = col(f, i0 + i - P, j0 + j - P), p = pedaco(c); if (p !== ul) { ul = p; uv = blocos(p); } const o = dentro(c, 0), z = (j * S + i) * H; for (let k = 0; k < H; k++) reg[z + k] = uv[o + k]; }
+  ceu.fill(0); fogo.fill(0);
+  for (let c = 0; c < S * S; c++) { let k = H - 1; const z = c * H; for (; k > 0 && reg[z + k] === 0; k--) ceu[z + k] = 10; chao[c] = k + 1; if (k > kmax) kmax = k; for (let q = 1; q <= k; q++) { const b = LUZ[reg[z + q]]; if (b) { fogo[z + q] = b; fs[b].push(z + q); } } fogo[z] = LUZ[B.nucleo]; if (chao[c] < 9) fs[fogo[z]].push(z); }
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const c = j * S + i, m = Math.min(H - 1, Math.max(chao[c], i ? chao[c - 1] : 0, i < S - 1 ? chao[c + 1] : 0, j ? chao[c - S] : 0, j < S - 1 ? chao[c + S] : 0)); for (let k = chao[c]; k <= m; k++) cn[10].push(c * H + k); }
+  espalha(ceu, cn); espalha(fogo, fs);
+  const E = new Float32Array(17 * 17 * 3), v = [0, 0, 0]; for (let j = 0; j < 17; j++) for (let i = 0; i < 17; i++) { dir(f, i0 + i, j0 + j, v); E.set(v, (j * 17 + i) * 3); }
+  const op = { p: [], d: [] }, ag = { p: [], d: [] }, vert = (t, i, j, k, fi, fj, a, l, x, y) => { const e = (j * 17 + i) * 3; if (!fi && !fj) t.p.push(E[e] * k, E[e + 1] * k, E[e + 2] * k); else { dir(f, i0 + i + fi, j0 + j + fj, v); t.p.push(v[0] * k, v[1] * k, v[2] * k); } t.d.push(a, l, x, y); };
+  const tr = new Float32Array(4), lc = new Uint8Array(4), lf = new Uint8Array(4);
+  for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { const z = ((j + P) * S + i + P) * H, m = Math.min(H - 2, chao[(j + P) * S + i + P]); for (let k = 1; k <= m; k++) {
+    const o = z + k, b = reg[o]; if (!b) continue; const I = INFO[b];
+    if (b === B.capim || b === B.flor) { for (const q of [[.15, .15, .85, .85], [.85, .15, .15, .85]]) for (const s of [0, 1]) { const [x0, y0, x1, y1] = s ? [q[2], q[3], q[0], q[1]] : q, y = ceu[o] + fogo[o] * 16; vert(op, i, j, RB + k, x0, y0, 0, I[2], 28, y); vert(op, i, j, RB + k, x1, y1, 1, I[2], 28, y); vert(op, i, j, RB + k + .9, x1, y1, 7, I[2], 28, y); vert(op, i, j, RB + k + .9, x0, y0, 6, I[2], 28, y); } continue; }
+    const agua = b === B.agua; for (let d = 0; d < 6; d++) {
+      const x = o + PASSO[d], u = reg[x]; if (agua ? u === B.agua || !VAZADO[u] || u === B.gelo && d === 4 : !VAZADO[u] || u === b) continue; const t = agua ? ag : op, az = d === 4 ? I[3] : d === 5 ? I[4] : I[2];
+      for (let q = 0; q < 4; q++) { const a = x + L1[d * 4 + q], e = x + L2[d * 4 + q], g = a + e - x, A = VAZADO[reg[a]], D = VAZADO[reg[e]], F = A || D ? VAZADO[reg[g]] : 0; tr[q] = A + D + F; const n = 1 + A + D + F; lc[q] = (ceu[x] + A * ceu[a] + D * ceu[e] + F * ceu[g]) / n + .5; lf[q] = Math.max(LUZ[b], (fogo[x] + A * fogo[a] + D * fogo[e] + F * fogo[g]) / n + .5); }
+      const s = tr[0] + tr[2] < tr[1] + tr[3] ? 1 : 0, raso = agua && reg[o + 1] !== B.agua ? .13 : 0; for (let y = 0; y < 4; y++) { const q = (y + s) & 3, K = CANTO[d][q]; vert(t, i + K[0], j + K[1], RB + k + K[2] - (K[2] ? raso : 0), 0, 0, q === 1 ? 1 : q === 2 ? 3 : q === 3 ? 2 : 0, az, d + tr[q] * 8 + (agua ? 64 : 0), lc[q] + lf[q] * 16); }
+    }
+  } }
+  const fim = t => ({ p: new Float32Array(t.p), d: new Uint8Array(t.d) }); return { op: fim(op), ag: fim(ag), vox: blocos(id).slice(), top: kmax };
+}
+
+/* ---------- O planeta visto de longe: blocos de 4×4 colunas ---------- */
+const Q = 4, NQ = N / Q;
+export function longe() {
+  const { h, w, b } = G, A = new Uint8Array(6 * NQ * NQ), K = new Uint8Array(6 * NQ * NQ), fd = new Uint8Array(6 * NQ * NQ), cel = c => { const [f, i, j] = daCol(c); return (f * NQ + (j >> 2)) * NQ + (i >> 2); };
+  for (let f = 0; f < 6; f++) for (let j = 0; j < NQ; j++) for (let i = 0; i < NQ; i++) { const c0 = (f * N + j * Q) * N + i * Q; let s = 0, a = 0, lv = 0, ar = 0; for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const c = c0 + y * N + x; s += h[c]; if (w[c]) { a++; lv = Math.max(lv, w[c]); } const t = arvore(c); if (t && t !== 4) ar = t; } const c = c0 + 2 * N + 1, o = (f * NQ + j) * NQ + i; fd[o] = 255; if (a > 6) { A[o] = lv; K[o] = b[c] === 8 ? B.gelo : B.agua; fd[o] = 255 - Math.min(13, Math.max(0, lv - s / 16)) * 11; } else { A[o] = s / 16 + (ar ? 3.5 : 0); K[o] = ar ? (ar === 2 ? B.pinho : ar === 6 ? B.chapeu : B.folha) : casca(c); } }
+  const M = [], T = NQ / 4; for (let f = 0; f < 6; f++) for (let ry = 0; ry < 4; ry++) for (let rx = 0; rx < 4; rx++) { const p = [], d = [], m = [], q = [0, 0, 0], mete = (P4, a, b2) => { for (const [x, y, r] of P4) { dir(f, x * Q, y * Q, q); p.push(q[0] * r, q[1] * r, q[2] * r); d.push(...a); m.push(...b2); } };
+    for (let j = ry * T; j < ry * T + T; j++) for (let i = rx * T; i < rx * T + T; i++) { const o = (f * NQ + j) * NQ + i, a = A[o], r = RB + a + .5, k = K[o], ms = [f * NC + (i >> 2), j >> 2], v = (k === B.agua ? .94 + acaso(o, 6) * .06 : .8 + acaso(o, 6) * .2) * fd[o] | 0; mete([[i, j, r], [i + 1, j, r], [i + 1, j + 1, r], [i, j + 1, r]], [k, INFO[k][3], v, 0], ms);
+      for (let e = 0; e < 4; e++) { const n = A[cel(col(f, i * Q + 1 + [Q, -Q, 0, 0][e], j * Q + 1 + [0, 0, Q, -Q][e]))]; if (n >= a) continue; const z = RB + n - .5, y = CANTO[e]; mete(y.map(t => [i + t[0], j + t[1], t[2] ? r : z]), [k, k === B.agua ? 10 : INFO[k][2], v * .86 | 0, 1], ms); } }
+    M.push({ p: new Float32Array(p), d: new Uint8Array(d), m: new Uint8Array(m) }); }
+  // Nuvens quadradas, na mesma grade.
+  const np = [], nd = [], q = [0, 0, 0], nv = new Uint8Array(6 * NQ * NQ); for (let f = 0; f < 6; f++) for (let j = 0; j < NQ; j++) for (let i = 0; i < NQ; i++) { dir(f, i * Q + 2, j * Q + 2, q); nv[(f * NQ + j) * NQ + i] = fbm(G.n3, q[0] * 4.5, q[1] * 7 + 3, q[2] * 4.5, 4) > G.g.nuvem ? 1 : 0; }
+  for (let f = 0; f < 6; f++) for (let j = 0; j < NQ; j++) for (let i = 0; i < NQ; i++) { if (!nv[(f * NQ + j) * NQ + i]) continue; for (let e = 0; e < 6; e++) { if (e < 4 && nv[cel(col(f, i * Q + 1 + [Q, -Q, 0, 0][e], j * Q + 1 + [0, 0, Q, -Q][e]))]) continue; for (const t of CANTO[e]) { dir(f, (i + t[0]) * Q, (j + t[1]) * Q, q); const r = R + 47 + t[2] * 2.6; np.push(q[0] * r, q[1] * r, q[2] * r); nd.push(e === 4 ? 255 : e === 5 ? 170 : 215, 0, 0, 0); } } }
+  return { M, nuvem: { p: new Float32Array(np), d: new Uint8Array(nd) } };
+}
+
+/* ---------- Conversa com a página ---------- */
+if (typeof self !== 'undefined' && typeof document === 'undefined' && self.postMessage) self.onmessage = ({ data: m }) => {
+  if (m.t === 'novo') { gera(m.palavra, x => postMessage({ t: 'passo', x, n: m.n })); for (const id in m.ed) G.ed.set(+id, m.ed[id]); const L = longe(), { h, w, b, far } = G, cop = [h.slice(), w.slice(), b.slice()]; postMessage({ t: 'mapa', n: m.n, h: cop[0], w: cop[1], b: cop[2], far, ...L }, [...cop.map(x => x.buffer), ...L.M.flatMap(x => [x.p.buffer, x.d.buffer, x.m.buffer]), L.nuvem.p.buffer, L.nuvem.d.buffer]); }
+  if (m.t === 'malha') { const r = malha(m.id); postMessage({ t: 'malha', n: m.n, id: m.id, ...r }, [r.op.p.buffer, r.op.d.buffer, r.ag.p.buffer, r.ag.d.buffer, r.vox.buffer]); }
+  if (m.t === 'bloco') { const id = pedaco(m.c), o = dentro(m.c, m.k); blocos(id)[o] = m.b; if (!G.ed.has(id)) G.ed.set(id, {}); G.ed.get(id)[o] = m.b; }
+};
