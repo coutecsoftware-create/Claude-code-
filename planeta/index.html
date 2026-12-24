@@ -1,30 +1,38 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Planeta de blocos</title>
-<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular e computador: a pessoa digita uma palavra e nasce um planeta redondo inteiro de blocos, com rios, biomas, cavernas, dia e noite. Ela gira o planeta visto do espaço, toca num lugar para pousar, anda, quebra e coloca blocos e acende sete faróis. Também dá para visitar a nossa Lua, feita com o relevo real, com crateras e mares pelo nome, gravidade baixa, a Terra no céu e os locais de pouso das missões Apollo. No celular joga-se com o aparelho deitado. Tem dois visuais: suave, com morros contínuos e cores macias, e de blocos em pixel art.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<title>Século Errado na Lua</title>
+<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular deitado e computador, no estilo de Astroneer. A pessoa controla um astronauta branco de contorno grosso, de cabeça redonda e capacete de vidro, numa Lua em tamanho real com relevo e foto reais. Ela escolhe onde pousar vendo a Lua do espaço, anda na gravidade baixa, usa jato, cava o chão, coleta minérios, imprime postes de oxigênio, abrigo e jipe, e visita os locais das missões Apollo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}</script>
-</head><body>
+</head><body data-fase="carga">
 <div id="palco">
-<canvas id="tela" tabindex="0" aria-label="Planeta em 3D"></canvas>
-<div id="carga" role="status"><b>Criando o planeta</b><i><u id="pct"></u></i></div>
-<section id="espaco" hidden>
-  <header><h1 id="titulo"></h1><p id="ficha"></p></header>
-  <form id="forma"><label for="palavra">Digite uma palavra. Cada uma é um planeta.</label>
-    <div><input id="palavra" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button id="criar" type="submit">Criar</button><button id="dado" type="button" aria-label="Palavra ao acaso"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v12H2zM5 5h1v1H5zM10 5h1v1h-1zM7.500 7.500h1v1h-1zM5 10h1v1H5zM10 10h1v1h-1z"/></svg></button></div>
-    <button id="descer" type="button">Descer ao planeta</button><div id="outros"><button id="viagem" type="button">Ir para a Lua</button><button id="estilo" type="button">Estilo: suave</button></div><p id="dicaPouso">Gire com o dedo. Toque num lugar para escolher onde pousar.</p></form>
+<canvas id="tela" aria-label="A Lua em 3D"></canvas>
+<div id="placas"></div>
+<div id="carga" role="status"><b>Século Errado na Lua</b><i><u id="cBarra"></u></i><span id="cTxt">Abrindo</span></div>
+<section id="orbita" hidden>
+  <h1>Século Errado na Lua</h1>
+  <h2 id="local">Escolha onde pousar</h2><p id="coord"></p>
+  <p id="sub">Toque na Lua ou em um dos pousos reais.</p>
+  <div class="linha"><button id="pousar" class="forte" type="button">Pousar aqui</button><button id="continuar" type="button" hidden>Continuar de onde parei</button></div>
+  <label for="hora">Posição do Sol</label><input id="hora" type="range" min="0" max="359" step="1">
+  <p id="credito">Astronauta baseado no motor de personagens de github.com/paullabs</p>
 </section>
-<section id="jogo" hidden>
-  <div id="lugar"><b id="bioma"></b><span id="farol"></span></div>
-  <div id="bussola" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M7 1h2v2h2v2h2v2h-3v8H6V7H3V5h2V3h2z"/></svg><span id="dist"></span></div>
-  <div id="acima"><button id="som" aria-pressed="true">Som</button><button id="orbita">Espaço</button></div>
-  <div id="mira" aria-hidden="true"></div><div id="quebra" aria-hidden="true"></div>
-  <div id="manche" aria-hidden="true"><i></i></div>
-  <div id="botoes"><button id="voar" aria-pressed="false">Voar</button><button id="baixo" hidden aria-label="Descer">↓</button><button id="pulo" aria-label="Pular">↑</button></div>
-  <div id="bolsa" role="listbox" aria-label="Blocos"></div>
+<section id="hud" hidden>
+  <div id="medidor"><div id="anelAr"><div id="anelJato"></div><b id="arN"></b></div><span>Oxigênio</span></div>
+  <div id="topo"><b id="onde"></b><span id="pos"></span><p id="missao"></p></div>
+  <nav><button id="mochila" type="button">Mochila<em id="qtd"></em></button><button id="farol" type="button">Farol</button></nav>
+  <div id="manche" aria-hidden="true"><i id="pino"></i></div>
+  <b id="velo" hidden></b>
+  <button id="agir" type="button" hidden></button>
+  <div id="maos"><button id="modo" type="button">Cavar</button><button id="usar" type="button" data-modo="-1" aria-label="Usar a ferramenta"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="solo" d="M4 31h40"/><path class="seta" d="M24 8v17m-8-7 8 8 8-8"/><path class="base" d="M9 38h30"/></svg></button><button id="pular" type="button" aria-label="Pular. Segure no ar para usar o jato"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m11 25 13-13 13 13M11 37l13-13 13 13"/></svg></button></div>
+  <p id="teclas">WASD anda, Shift corre, Espaço pula e liga o jato, F ou clique usa a ferramenta, Q troca, E interage, I abre a mochila</p>
 </section>
-<p id="aviso" role="status"></p>
+<aside id="painel" hidden aria-label="Mochila e impressora"><header><h2>Mochila</h2><span id="cheia"></span><button id="fechar" type="button" aria-label="Fechar">✕</button></header><div id="itens"></div><h2>Impressora</h2><p id="dicaImp"></p><div id="receitas"></div><div class="linha"><button id="orbitar" type="button" hidden>Decolar e pousar em outro lugar</button></div></aside>
+<aside id="ficha" hidden aria-label="Local histórico"><header><h2 id="fNome"></h2><span id="fAno"></span><button id="fFechar" type="button" aria-label="Fechar">✕</button></header><p id="fHist"></p><p id="fTot"></p></aside>
+<button id="pula" type="button" hidden></button>
+<button id="som" type="button" aria-pressed="true">Som</button>
+<div id="aviso" role="status"></div><div id="escuro"></div>
 </div>
 <script type="module" src="jogo.js"></script>
 </body></html>
