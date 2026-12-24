@@ -3,186 +3,363 @@
 <head>
 <meta charset="utf-8">
 <title>Luz Atrasada</title>
-<meta name="claude:search" content="Luz Atrasada é um protótipo de jogo 3D de investigação no espaço. A pessoa arrasta a distância da nave para ver o passado de um planeta, gira em volta dele e descobre para onde uma nave fugiu. Visual escuro em creme e laranja, como um instrumento antigo de observatório.">
+<meta name="claude:search" content="Luz Atrasada é um jogo 3D de investigação no espaço. A pessoa arrasta a distância da nave para ver o passado de um planeta, aponta uma lente, fotografa provas e monta no caderno o que causou o clarão que destruiu uma cidade. Tem visual de observatório em creme e laranja.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; overflow: hidden; background: #0c0b09; color: #e8dfc6; font-family: ui-monospace, Menlo, monospace; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  header { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 16px) 20px 0; pointer-events: none; }
-  h1 { font-size: 26px; letter-spacing: 2px; }
-  #sub { font-size: 13px; color: #ff5a1f; margin-top: 4px; min-height: 18px; }
-  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 20px calc(env(safe-area-inset-bottom) + 16px); background: linear-gradient(transparent, #0c0b09 22%); padding-top: 34px; }
-  #fala { font-size: 14px; line-height: 1.5; min-height: 63px; }
-  label { display: block; font-size: 11px; letter-spacing: 1px; color: #8d8570; margin-top: 8px; }
-  input { width: 100%; height: 40px; accent-color: #e8dfc6; }
-  .marcas { display: flex; justify-content: space-between; font-size: 11px; color: #8d8570; }
-  #respostas { display: flex; gap: 8px; margin-top: 12px; min-height: 48px; }
-  button { flex: 1; min-height: 48px; background: #0c0b09; color: inherit; font: inherit; font-size: 15px; letter-spacing: 3px; border: 1px solid #e8dfc6; }
-  button:disabled { border-color: #8d857055; color: #8d8570; }
+  html, body { height: 100%; overflow: hidden; background: #07080c; color: #efe6cc; font-family: ui-monospace, Menlo, monospace; }
+  canvas#cena { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  [hidden] { display: none !important; }
+  header { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 14px) 18px 0; pointer-events: none; text-shadow: 0 0 8px #000; }
+  h1 { font-size: 24px; letter-spacing: 2px; }
+  #sub { font-size: 12px; color: #ff6a2b; margin-top: 4px; }
+  #som { position: fixed; right: 14px; top: calc(env(safe-area-inset-top) + 12px); width: 44px; min-height: 44px; flex: none; letter-spacing: 0; }
+  button, select { font: inherit; color: inherit; background: #090a0de0; border: 1px solid #efe6cc88; }
+  button { min-height: 46px; font-size: 13px; letter-spacing: 1px; flex: 1; }
+  button.forte { background: #ff6a2b; border-color: #ff6a2b; color: #14100c; font-weight: 700; }
+  button.ativo { background: #efe6cc; color: #14130f; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 30px 16px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, #07080ce8 26%); }
+  #fala { font-size: 13px; line-height: 1.45; min-height: 58px; }
+  label { display: block; font-size: 10px; letter-spacing: 1px; color: #a89f87; margin-top: 4px; }
+  input { width: 100%; height: 40px; accent-color: #ff6a2b; }
+  .linha { display: flex; gap: 8px; margin-top: 8px; }
+  #marcas button { position: fixed; width: 58px; height: 58px; min-height: 0; margin: -29px 0 0 -29px; border-radius: 50%; border-color: #ff6a2b; background: none; }
+  #marcas span { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); color: #ff6a2b; font-size: 11px; white-space: nowrap; text-shadow: 0 0 6px #000; }
+  .folha { position: fixed; inset: 0; background: #12110df7; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px); }
+  .folha > div { max-width: 460px; margin: 0 auto; }
+  .folha p { line-height: 1.55; font-size: 14px; margin-top: 12px; }
+  #fotos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px; min-height: 60px; }
+  figure { background: #efe6cc; color: #14130f; padding: 6px; width: 46%; font-size: 10px; line-height: 1.35; box-shadow: 0 5px 14px #000a; }
+  figure:nth-child(odd) { transform: rotate(-2deg); } figure:nth-child(even) { transform: rotate(2deg); }
+  figure img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 4px; }
+  #frases p { line-height: 2.6; font-size: 14px; margin-top: 4px; }
+  select { color: #ff6a2b; border-width: 0 0 2px; border-color: #ff6a2b; font-size: 14px; max-width: 100%; padding: 4px; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="cena"></canvas>
+<div id="marcas"></div>
 <header><h1 id="tempo">AGORA</h1><p id="sub"></p></header>
+<button id="som" aria-label="Ligar ou desligar o som">🔊</button>
 <footer>
-  <p id="fala" aria-live="polite">Carregando...</p>
-  <label for="dist">SUA DISTÂNCIA (MINUTOS-LUZ)</label>
-  <input id="dist" type="range" min="0" max="60" step="0.5" value="0">
-  <div class="marcas"><span>0</span><span>20</span><span>40</span><span>60</span></div>
-  <div id="respostas"></div>
+  <p id="fala" aria-live="polite"></p>
+  <label for="dist">SUA DISTÂNCIA · <b id="valor">0</b> MINUTOS-LUZ</label>
+  <input id="dist" type="range" min="0" max="60" step="0.25" value="0">
+  <div class="linha" id="ajuste"><button id="menos">◀ 1 min mais perto</button><button id="mais">1 min mais longe ▶</button></div>
+  <div class="linha" id="lentes" hidden><button id="vTorre">TORRE</button><button id="vPorto">PORTO</button></div>
+  <div class="linha"><button id="sair" hidden>✕ LENTE</button><button id="foto" class="forte" hidden>◉ FOTOGRAFAR</button><button id="abrir">CADERNO</button><button id="dica">DICA</button></div>
 </footer>
+<div id="flash"></div>
+<section class="folha" id="inicio"><div>
+  <h1>LUZ<br>ATRASADA</h1>
+  <p style="color:#ff6a2b">Capítulo 1: A torre de Âmbar</p>
+  <p>Há 40 minutos uma cidade desapareceu num clarão. A luz daquele dia ainda está viajando.</p>
+  <p>Sua nave é mais rápida que ela. <b>Quanto mais longe você for, mais antigo é o que você vê.</b></p>
+  <p>Arraste o céu para girar. Toque num círculo para apontar a lente. Fotografe o que importa e monte a resposta no caderno.</p>
+  <div class="linha"><button id="comecar" class="forte" disabled>CARREGANDO...</button></div>
+</div></section>
+<section class="folha" id="caderno" hidden><div>
+  <h1>CADERNO</h1>
+  <p id="contagem" style="color:#ff6a2b"></p>
+  <div id="fotos"></div>
+  <div id="frases"></div>
+  <p id="veredito" aria-live="polite"></p>
+  <div class="linha"><button id="fechar">VOLTAR AO CÉU</button><button id="concluir" class="forte">CONCLUIR</button></div>
+</div></section>
+
 <script type="module">
 const $ = id => document.getElementById(id);
 let THREE;
 try {
   THREE = await import('https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js');
 } catch (e) {
-  $('fala').textContent = 'Não foi possível carregar o 3D. Verifique a internet e abra de novo.';
+  $('comecar').textContent = 'SEM INTERNET: ABRA DE NOVO';
   throw e;
 }
+await new Promise(ok => setTimeout(ok, 60)); // deixa a capa aparecer antes de montar o mundo
 
-const CREME = 0xe8dfc6, FRACO = 0x8d8570, ALERTA = 0xff5a1f, FUNDO = 0x0c0b09;
-const CLARAO = 40, PARTIDA = 52;   // minutos atrás
+// ---------- mundo ----------
+let s = 11; const r = (a = 0, b = 1) => a + (s = (s * 16807) % 2147483647) / 2147483647 * (b - a);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const renderer = new THREE.WebGLRenderer({ canvas: $('cena'), antialias: true });
-const cena = new THREE.Scene();
-cena.background = new THREE.Color(FUNDO);
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
-const luz = new THREE.DirectionalLight(0xffffff, 2.4);
-luz.position.set(-5, 4, 6);
-cena.add(luz, new THREE.AmbientLight(0xffffff, 0.35));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const cena = new THREE.Scene(); cena.background = new THREE.Color('#07080c');
+const camera = new THREE.PerspectiveCamera(40, 1, 0.02, 500);
+const sol = new THREE.DirectionalLight('#ffe9c4', 3); sol.position.set(-7, 5, 8);
+cena.add(sol, new THREE.HemisphereLight('#7d93c4', '#241a10', 0.8));
 
-// sombra em degraus, como numa gravura
-const degraus = new THREE.DataTexture(new Uint8Array([40, 110, 255]), 3, 1, THREE.RedFormat);
-degraus.needsUpdate = true;
-const toon = cor => new THREE.MeshToonMaterial({ color: cor, gradientMap: degraus });
-const linha = (pontos, cor, opacidade = 1) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(pontos), new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: opacidade }));
-const circulo = (raio, cor, opacidade) => linha(Array.from({ length: 97 }, (_, i) => new THREE.Vector3(Math.cos(i / 96 * Math.PI * 2) * raio, 0, Math.sin(i / 96 * Math.PI * 2) * raio)), cor, opacidade);
+const h = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+const mix = (a, b, t) => a + (b - a) * t;
+function ruido(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = v => v * v * (3 - 2 * v);
+  const u = f(x - i), v = f(y - j), w = f(z - k);
+  const c = d => mix(mix(h(i, j, k + d), h(i + 1, j, k + d), u), mix(h(i, j + 1, k + d), h(i + 1, j + 1, k + d), u), v);
+  return mix(c(0), c(1), w);
+}
+const fbm = (p, e) => { let t = 0, a = 0.5; for (let o = 0; o < 5; o++) { t += a * ruido(p.x * e + 9, p.y * e + 9, p.z * e + 9); e *= 2.1; a *= 0.5; } return t; };
 
-const estrelas = new Float32Array(700 * 3);
-for (let i = 0; i < 700; i++) {
-  const v = new THREE.Vector3().randomDirection().multiplyScalar(90 + Math.random() * 60);
-  estrelas.set([v.x, v.y, v.z], i * 3);
+const R = 5;
+const rumo = V(-0.22, 0.05, 0.97).normalize();
+function esfera(raio, det, pintar, extra) {
+  const g = new THREE.IcosahedronGeometry(raio, det), p = g.attributes.position, cor = [], v = V();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); cor.push(...pintar(v)); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 4));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from(p.array, x => x / raio), 3));
+  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...extra }));
 }
-const geoE = new THREE.BufferGeometry();
-geoE.setAttribute('position', new THREE.BufferAttribute(estrelas, 3));
-cena.add(new THREE.Points(geoE, new THREE.PointsMaterial({ color: CREME, size: 0.4 })));
+const rgb = (hex, a = 1) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b, a]; };
+cena.add(esfera(R, 70, v => {
+  const e = fbm(v, 2.1) + Math.max(0, 1 - v.distanceTo(rumo) * 2.6) * 0.28, d = fbm(v, 9);
+  if (Math.abs(v.y) > 0.86 + d * 0.1) return rgb('#d8dde0');
+  if (e < 0.47) return rgb(e < 0.43 ? '#0d2633' : '#16404a');
+  if (e < 0.485) return rgb('#8d7a55');
+  if (e < 0.57) return rgb(d > 0.5 ? '#4d5536' : '#65603c');
+  return rgb(e > 0.64 ? '#a79c8c' : '#6e5138');
+}));
+const nuvens = esfera(R * 1.015, 50, v => { const n = fbm(V(v.x, v.y * 2.6, v.z), 3.2); return rgb('#f2eee2', Math.max(0, Math.min(1, (n - 0.53) * 6)) * (v.distanceTo(rumo) < 0.22 ? 0 : 0.85)); }, { transparent: true, depthWrite: false });
+cena.add(nuvens);
+cena.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.09, 80, 56), new THREE.ShaderMaterial({
+  side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  vertexShader: 'varying vec3 n; varying vec3 v; void main(){ n = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position,1.); v = normalize(-p.xyz); gl_Position = projectionMatrix*p; }',
+  fragmentShader: 'varying vec3 n; varying vec3 v; void main(){ float d = clamp(-dot(n,v)/0.42, 0., 1.); gl_FragColor = vec4(vec3(0.35,0.6,1.0), pow(d,2.2)*0.75); }'
+})));
+const estrelas = [];
+for (let i = 0; i < 2200; i++) { const v = V(r(-1, 1), r(-1, 1), r(-1, 1)).normalize().multiplyScalar(200); estrelas.push(v.x, v.y, v.z); }
+const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(estrelas, 3));
+cena.add(new THREE.Points(ge, new THREE.PointsMaterial({ color: '#cfd6e6', size: 1.4, sizeAttenuation: false })));
 
-// planeta com paralelos gravados
-const RP = 2.6;
-const planeta = new THREE.Group();
-planeta.add(new THREE.Mesh(new THREE.SphereGeometry(RP, 64, 48), toon(0x3a362c)));
-for (let k = -8; k <= 8; k++) {
-  const ang = k / 9 * Math.PI / 2;
-  const c = circulo(Math.cos(ang) * RP * 1.004, FRACO, 0.55);
-  c.position.y = Math.sin(ang) * RP * 1.004;
-  planeta.add(c);
+const mat = (cor, x = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.55, metalness: 0.2, ...x });
+const aceso = cor => new THREE.MeshBasicMaterial({ color: cor, toneMapped: false });
+function brilho(cor, t) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, cor); gr.addColorStop(0.3, cor + '88'); gr.addColorStop(1, cor + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sp.scale.setScalar(t); return sp;
 }
-cena.add(planeta);
 
-// a cidade, e a cratera que sobra dela
-const rumo = new THREE.Vector3(-0.35, 0.08, 0.93).normalize();
-function noChao(obj, dx, dy, altura = 0) {
-  const d = rumo.clone().add(new THREE.Vector3(dx, dy, 0)).normalize();
-  obj.position.copy(d).multiplyScalar(RP + altura);
-  obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
-  return obj;
-}
-const cidade = new THREE.Group();
-for (let i = 0; i < 46; i++) {
-  const h = 0.08 + (Math.sin(i * 12.9) * 0.5 + 0.5) * 0.3;
-  const raio = Math.sqrt(i / 46) * 0.3, ang = i * 2.4;
-  cidade.add(noChao(new THREE.Mesh(new THREE.BoxGeometry(0.07, h, 0.07), toon(CREME)), Math.cos(ang) * raio, Math.sin(ang) * raio, h / 2));
-}
-cena.add(cidade);
-const cratera = new THREE.Group();
-for (const [r, cor] of [[0.82, CREME], [0.55, FRACO], [0.25, FRACO]]) {
-  const alt = Math.sqrt(RP * RP - r * r);
-  const c = circulo(r, cor, 1);
-  c.position.copy(rumo).multiplyScalar(alt + 0.05);
-  c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), rumo);
-  cratera.add(c);
-}
-cena.add(cratera);
-const clarao = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshBasicMaterial({ color: ALERTA, transparent: true }));
-clarao.position.copy(rumo).multiplyScalar(RP);
-cena.add(clarao);
+// cidade (referência local: y para cima)
+const base = new THREE.Group();
+base.position.copy(rumo).multiplyScalar(R);
+base.quaternion.setFromUnitVectors(V(0, 1, 0), rumo);
+base.updateMatrixWorld();
+cena.add(base);
+const cidade = new THREE.Group(), ruina = new THREE.Group();
+base.add(cidade, ruina);
+const curvaChao = (x, z) => Math.sqrt(R * R - x * x - z * z) - R;
+const calota = (cor, ang, alt) => { const m = new THREE.Mesh(new THREE.SphereGeometry(R + alt, 80, 10, 0, Math.PI * 2, 0, ang), mat(cor, { roughness: 1, metalness: 0 })); m.position.y = -R; return m; };
+const anelChao = (raio, cor, pai, esp = 0.006) => { const t = new THREE.Mesh(new THREE.TorusGeometry(raio, esp, 4, 90), aceso(cor)); t.rotation.x = Math.PI / 2; t.position.y = curvaChao(raio, 0) + 0.016; pai.add(t); };
+cidade.add(calota('#4a4b50', 0.142, 0.006));
+for (const raio of [0.18, 0.36, 0.56]) anelChao(raio, '#ffb45e', cidade);
+ruina.add(calota('#15110f', 0.16, 0.007));
+for (const [raio, cor] of [[0.2, '#ff6a2b'], [0.45, '#7a5a46'], [0.74, '#a89f87']]) anelChao(raio, cor, ruina, 0.01);
 
-// três anéis no céu: a nave foi para um deles
-function anel(letra, pos) {
+const dummy = new THREE.Object3D();
+function muitos(lista, material, pai) {
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, lista.length);
+  lista.forEach(([x, y, z, lx, ly, lz], i) => { dummy.position.set(x, curvaChao(x, z) + y, z); dummy.scale.set(lx, ly, lz); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
+  pai.add(m);
+}
+const claros = [], escuros = [], janelas = [], azuis = [], postes = [];
+for (let i = 0; i < 420; i++) {
+  const d = 0.06 + Math.sqrt(r()) * 0.52, a = r(0, 6.283), alt = 0.015 + Math.pow(1 - d / 0.6, 2) * r(0.05, 0.28), l = r(0.012, 0.028), x = Math.cos(a) * d, z = Math.sin(a) * d;
+  (i % 3 ? claros : escuros).push([x, alt / 2, z, l, alt, l]);
+  for (let k = 0.02; k < alt; k += 0.022) if (r() < 0.45) (r() < 0.8 ? janelas : azuis).push([x, k, z, l * 1.06, 0.004, l * 1.06]);
+}
+for (let a = 0; a < 8; a++) for (let d = 0.06; d < 0.66; d += 0.028) postes.push([Math.cos(a * 0.785) * d, 0.012, Math.sin(a * 0.785) * d, 0.008, 0.008, 0.008]);
+muitos(claros, mat('#cfc7b2', { emissive: '#4a4233' }), cidade);
+muitos(escuros, mat('#93a0aa', { emissive: '#28333d' }), cidade);
+muitos(janelas, aceso('#ffc36b'), cidade);
+muitos(azuis, aceso('#9fe3ff'), cidade);
+muitos(postes, aceso('#ffd9a0'), cidade);
+
+// torre com núcleo
+const torre = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.045, 0.46, 10), mat('#e8e0cc', { emissive: '#5a5446' }));
+torre.position.y = 0.23; cidade.add(torre);
+const aneisTorre = [0.22, 0.32, 0.41].map((y, i) => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.062 - i * 0.01, 0.007, 6, 30), aceso('#66c8ff')); t.rotation.x = Math.PI / 2; t.position.y = y; cidade.add(t); return t; });
+const nucleo = new THREE.Group();
+nucleo.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.035), aceso('#bff0ff')), brilho('#38b6ff', 0.24));
+cidade.add(nucleo);
+
+// porto
+const PX = 0.62, PZ = 0.18;
+for (const [x, z] of [[PX, PZ], [0.66, -0.02], [0.58, 0.36]]) {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.02, 28), mat('#5b6066')); p.position.set(x, curvaChao(x, z) + 0.012, z); cidade.add(p);
+  const t = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.004, 4, 40), aceso('#9fe3ff')); t.position.set(x, curvaChao(x, z) + 0.026, z); t.rotation.x = Math.PI / 2; cidade.add(t);
+}
+
+function nave(escala, cor) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 10, 36), toon(CREME)));
-  g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.13), toon(FRACO)));
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d');
-  x.fillStyle = '#e8dfc6'; x.font = 'bold 44px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letra, 32, 34);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-  s.position.y = 0.78; s.scale.set(0.7, 0.7, 1);
-  g.add(s);
-  g.position.copy(pos);
-  cena.add(g);
-  return g;
+  g.add(new THREE.Mesh(new THREE.LatheGeometry([[0, -1], [0.16, -0.92], [0.26, -0.5], [0.28, 0.2], [0.17, 0.75], [0, 1.15]].map(p => new THREE.Vector2(...p)), 20), mat(cor, { flatShading: true, emissive: '#2a2720' })));
+  for (const l of [-1, 1]) {
+    const forma = new THREE.Shape([[0.2 * l, 0.25], [1.15 * l, -0.55], [1.15 * l, -0.85], [0.2 * l, -0.65]].map(p => new THREE.Vector2(...p)));
+    g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: 0.07, bevelEnabled: false }), mat('#8b8577', { emissive: '#1f1d18' })));
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.75, 14), mat('#4a4d55')); motor.position.set(0.5 * l, -0.65, 0.05); g.add(motor);
+    const fogo = brilho('#66c8ff', 0.9); fogo.position.set(0.5 * l, -1.15, 0.05); g.add(fogo);
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.4, 0.12), mat('#d9531e', { emissive: '#6a2008' })); faixa.position.set(1.14 * l, -0.7, 0.03); g.add(faixa);
+  }
+  g.scale.setScalar(escala); cena.add(g); return g;
 }
-const destino = new THREE.Vector3(2.5, 3.5, 0);
-const aneis = [anel('A', new THREE.Vector3(-3, 3.3, 0)), anel('B', destino), anel('C', new THREE.Vector3(2.9, -3.4, 0.5))];
 
-// a lua fica entre o ponto de partida do jogador e o anel B
-const posCamera = (az, raio) => new THREE.Vector3(Math.sin(az) * raio * 0.985, raio * 0.174, Math.cos(az) * raio * 0.985);
+const estacao = new THREE.Group();
+estacao.add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.13, 12, 56), mat('#cfc8b4', { flatShading: true })), new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.9, 16), mat('#8b8577')));
+for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2, 0.06), mat('#8b8577')); b.rotation.z = i * Math.PI / 6; estacao.add(b); }
+for (let i = 0; i < 36; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.3), aceso('#ffc36b')); l.position.set(Math.cos(i / 5.73), Math.sin(i / 5.73), 0); estacao.add(l); }
+for (const l of [-1, 1]) for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.8, 0.02), mat('#1c2c52', { metalness: 0.7, roughness: 0.3 })); p.position.set(l * (1.4 + k * 0.4), 0, 0); estacao.add(p); }
+estacao.scale.setScalar(0.72); estacao.position.set(-2.8, 6.6, 2); estacao.rotation.set(0.5, 0.6, 0.2); cena.add(estacao);
+
+// destino da nave: um farol escondido atrás da lua
+const destino = V(3.5, 5.9, 1);
+const olho = (az, el, d) => V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d);
 const lua = new THREE.Group();
-lua.add(new THREE.Mesh(new THREE.SphereGeometry(1.15, 40, 28), toon(0x6d6656)));
-for (const [x, y, r] of [[-0.4, 0.3, 0.28], [0.35, -0.35, 0.2], [0.2, 0.5, 0.12]]) {
-  const c = circulo(r, FRACO, 1);
-  c.rotation.x = Math.PI / 2; c.position.set(x, y, Math.sqrt(1.34 - x * x - y * y));
-  lua.add(c);
-}
+const RL = 1.3;
+lua.add(esfera(RL, 20, v => rgb(fbm(v, 3) > 0.5 ? '#8a8272' : '#5d574c')));
+lua.position.copy(destino).lerp(olho(0, 0.08, 34), 0.18);
 cena.add(lua);
+const farol = new THREE.Group();
+farol.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.35), mat('#cfc8b4', { flatShading: true })), brilho('#ff6a2b', 1.4));
+farol.position.copy(destino).add(V(0.45, 0.35, -0.3)); cena.add(farol);
 
-const curva = new THREE.QuadraticBezierCurve3(rumo.clone().multiplyScalar(RP + 0.15), new THREE.Vector3(-1.2, 3.6, 4), destino);
-const nave = new THREE.Group();
-const casco = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.55, 8), new THREE.MeshBasicMaterial({ color: ALERTA }));
-nave.add(casco);
-cena.add(nave);
-const rastro = linha(curva.getPoints(80), ALERTA);
-cena.add(rastro);
+const padMundo = base.localToWorld(V(PX, curvaChao(PX, PZ) + 0.04, PZ));
+const rota = new THREE.QuadraticBezierCurve3(padMundo, V(0.3, 2.5, 11), destino);
+const fuga = nave(0.45, '#e8e0cc');
+const rastro = new THREE.Line(new THREE.BufferGeometry().setFromPoints(rota.getPoints(100)), new THREE.LineBasicMaterial({ color: '#ff6a2b' })); cena.add(rastro);
+const cargueiro = nave(0.34, '#8fa7a0');
+const rotaCarga = new THREE.QuadraticBezierCurve3(V(-4.2, -5.2, 4), V(-6, 0, 7), estacao.position.clone().add(V(0, -0.9, 0.6)));
 
-// ---------- estado ----------
-let alvo = 0, visto = 0, az = 0, viuNave = false, resolvido = false, aviso = '';
+const boom = new THREE.Group(); boom.position.copy(base.localToWorld(V(0, 0.42, 0)));
+const luzes = [brilho('#ffffff', 0.55), brilho('#ffb347', 1.5), brilho('#ff5a1f', 2.8)];
+const ondas = [0.75, 1.15].map(raio => { const t = new THREE.Mesh(new THREE.TorusGeometry(raio, 0.012, 8, 100), aceso('#ffd9a0')); t.quaternion.setFromUnitVectors(V(0, 0, 1), rumo); return t; });
+const destrocos = new THREE.Group();
+for (let i = 0; i < 180; i++) { const m = new THREE.Mesh(new THREE.TetrahedronGeometry(r(0.008, 0.035)), aceso(r() < 0.5 ? '#ff7a2b' : '#ffe0a8')); m.position.set(r(-1, 1), r(-1, 1), r(-1, 1)).normalize().multiplyScalar(r(0.15, 1.3)); destrocos.add(m); }
+boom.add(...luzes, ...ondas, destrocos); cena.add(boom);
 
-function falar(t) {
-  if (resolvido) return ['Anel B. A nave fugiu 12 minutos antes do clarão.', 'Alguém lá dentro sabia. Fim do protótipo.'];
-  if (aviso) return aviso;
-  if (t > -37) return viuNave ? ['Você sabe que uma nave saiu.', 'Para onde ela foi?'] : ['Só restou uma cratera.', 'Aumente sua distância para ver o passado.'];
-  if (t > -40.8) return ['Um clarão sobre a cidade.', 'O que aconteceu um pouco antes?'];
-  if (t > -PARTIDA) return ['Uma nave está fugindo da cidade!', 'Siga o trajeto. Arraste o céu para girar.'];
-  return ['A cidade está inteira.', 'Volte devagar e observe.'];
+// ---------- provas e respostas ----------
+const PROVAS = {
+  nucleo:    { alvo: 'torre',     de: 53, ate: 57.5, leg: 'Uma luz azul é levada da torre para o porto.' },
+  fuga:      { alvo: 'porto',     de: 49.5, ate: 52.5, leg: 'Uma nave decola do porto com a luz azul.' },
+  alarme:    { alvo: 'torre',     de: 41, ate: 49, leg: 'Os anéis da torre, antes azuis, piscam em laranja.' },
+  clarao:    { alvo: 'torre',     de: 38, ate: 40.5, leg: 'O clarão nasce no alto da torre.' },
+  destino:   { alvo: 'nave',      de: 30, ate: 44.5, leg: 'A nave parada junto a um farol.' },
+  cargueiro: { alvo: 'cargueiro', de: 38, ate: 60, leg: 'Cargueiro de grãos a caminho da estação.' }
+};
+const PERGUNTAS = [
+  { antes: 'Tiraram', depois: 'da torre.', certo: 'o núcleo azul', opcoes: { nucleo: ['o núcleo azul'], cargueiro: ['a carga de grãos'] } },
+  { antes: 'Sem isso, a torre', depois: '.', certo: 'superaqueceu', opcoes: { alarme: ['superaqueceu', 'ficou sem energia'], clarao: ['foi atacada de fora'] } },
+  { antes: 'O clarão começou', depois: '.', certo: 'no alto da torre', opcoes: { clarao: ['no alto da torre', 'no porto', 'no céu'] } },
+  { antes: 'A nave fugiu', depois: 'antes do clarão.', certo: 'uns 12 minutos', opcoes: { fuga: ['uns 3 minutos', 'uns 12 minutos', 'uns 25 minutos'] } },
+  { antes: 'Ela se escondeu', depois: '.', certo: 'atrás da lua', opcoes: { destino: ['atrás da lua'], cargueiro: ['na estação'] } }
+];
+const jogo = { d: 0, az: 0, el: 0.08, alvo: null, fotos: {}, resp: ['', '', '', '', ''], fim: false, comecou: false };
+let visto = 0, aviso = '', avisoAte = 0, pedirFoto = null;
+
+// ---------- som ----------
+let audio = null, mudo = false, volume = null;
+function ligarSom() {
+  if (audio) return audio.resume();
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    volume = audio.createGain(); volume.connect(audio.destination);
+    for (const [f, g] of [[55, 0.05], [82.6, 0.03], [110.4, 0.015]]) {
+      const o = audio.createOscillator(), v = audio.createGain();
+      o.frequency.value = f; v.gain.value = g; o.connect(v).connect(volume); o.start();
+    }
+  } catch (e) { audio = null; }
+}
+function tom(f, dur, tipo, g = 0.12, atraso = 0) {
+  if (!audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + atraso;
+  o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f / 2, t + dur);
+  v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(v).connect(volume); o.start(t); o.stop(t + dur);
 }
 
-let ultimoHtml = '';
-function interface_(t) {
-  const min = Math.round(-t);
-  $('tempo').textContent = min ? min + ' MIN ATRÁS' : 'AGORA';
-  $('sub').textContent = t > -37 || t < -PARTIDA ? '' : t > -40.8 ? 'você alcançou a luz do clarão' : 'antes do clarão';
-  $('fala').innerHTML = falar(t).join('<br>');
-  const html = resolvido ? '<button data-r="de-novo">DE NOVO</button>'
-    : ['A', 'B', 'C'].map(l => `<button data-r="${l}" ${viuNave ? '' : 'disabled'}>ANEL ${l}</button>`).join('');
-  if (html !== ultimoHtml) $('respostas').innerHTML = ultimoHtml = html;
+// ---------- interface ----------
+const NOMES = { cidade: 'cidade', nave: 'nave', cargueiro: 'cargueiro' };
+const marcas = {};
+for (const k in NOMES) {
+  const b = document.createElement('button');
+  b.innerHTML = `<span>${NOMES[k]}</span>`; b.setAttribute('aria-label', 'Apontar a lente: ' + NOMES[k]);
+  b.onclick = () => { jogo.alvo = k === 'cidade' ? 'torre' : k; giroLente = 0; tom(520, 0.12, 'triangle'); };
+  $('marcas').append(b); marcas[k] = b;
+}
+const falar = (texto, seg = 4) => { aviso = texto; avisoAte = performance.now() + seg * 1000; };
+function distancia(v) { jogo.d = Math.max(0, Math.min(60, v)); $('dist').value = jogo.d; }
+$('dist').oninput = e => { jogo.d = Number(e.target.value); };
+$('menos').onclick = () => distancia(jogo.d - 1);
+$('mais').onclick = () => distancia(jogo.d + 1);
+$('vTorre').onclick = () => { jogo.alvo = 'torre'; };
+$('vPorto').onclick = () => { jogo.alvo = 'porto'; };
+$('sair').onclick = () => { jogo.alvo = null; };
+$('som').onclick = () => { mudo = !mudo; if (volume) volume.gain.value = mudo ? 0 : 1; $('som').textContent = mudo ? '🔇' : '🔊'; };
+$('comecar').onclick = () => { ligarSom(); jogo.comecou = true; $('inicio').hidden = true; };
+$('foto').onclick = () => { pedirFoto = jogo.alvo; };
+$('dica').onclick = () => {
+  const f = jogo.fotos;
+  falar(!f.clarao ? 'Vá a uns 39 minutos-luz e aponte a lente para a torre.'
+    : !f.alarme ? 'Como estava a torre poucos minutos antes do clarão?'
+    : !f.fuga ? 'Vá a uns 51 minutos-luz e olhe o porto.'
+    : !f.nucleo ? 'Antes de decolar, algo saiu da torre. Vá mais longe.'
+    : !f.destino ? 'Vá a uns 43 minutos-luz e gire o céu até achar a nave.'
+    : 'Você tem o que precisa. Abra o caderno.', 6);
+};
+
+function capturar() {
+  const c = document.createElement('canvas'); c.width = c.height = 260;
+  const o = renderer.domElement, lado = o.width;
+  c.getContext('2d').drawImage(o, 0, Math.max(0, o.height * 0.45 - lado / 2), lado, lado, 0, 0, 260, 260);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+function fotografar(alvo) {
+  tom(1500, 0.05, 'square', 0.08); tom(700, 0.07, 'square', 0.08, 0.07);
+  const achado = Object.entries(PROVAS).find(([, p]) => p.alvo === alvo && visto >= p.de && visto <= p.ate);
+  if (!achado) return falar('Nada de novo aqui neste minuto. Tente outra distância ou outro alvo.');
+  if (!visivel(alvo)) return falar('Algo está tampando a vista. Saia da lente e gire o céu.');
+  const [id, p] = achado;
+  if (jogo.fotos[id]) return falar('Essa prova já está no caderno.');
+  jogo.fotos[id] = { img: capturar(), min: Math.round(visto) };
+  tom(880, 0.25, 'triangle', 0.1, 0.2);
+  $('flash').animate([{ opacity: 0.8 }, { opacity: 0 }], 350);
+  falar('Prova guardada: ' + p.leg, 5);
 }
 
-$('dist').addEventListener('input', e => { alvo = Number(e.target.value); aviso = ''; });
-$('respostas').addEventListener('click', e => {
-  const r = e.target.dataset.r;
-  if (!r) return;
-  if (r === 'B') resolvido = true;
-  else if (r === 'de-novo') { resolvido = viuNave = false; alvo = visto = az = 0; aviso = ''; $('dist').value = 0; }
-  else aviso = ['Não foi o anel ' + r + '.', 'Siga a nave até o fim do trajeto.'];
-});
+function abrirCaderno() {
+  const ids = Object.keys(jogo.fotos);
+  $('contagem').textContent = ids.length ? ids.length + ' foto(s). Preencha com o que você viu.' : 'Nenhuma foto ainda. Aponte a lente e fotografe.';
+  $('fotos').innerHTML = ids.map(id => `<figure><img src="${jogo.fotos[id].img}" alt="">${jogo.fotos[id].min} min atrás: ${PROVAS[id].leg}</figure>`).join('');
+  $('frases').innerHTML = PERGUNTAS.map((q, i) => {
+    const opcoes = ids.flatMap(id => q.opcoes[id] || []).sort();
+    return `<p>${q.antes} <select data-i="${i}" aria-label="${q.antes}"><option value="">?????</option>${opcoes.map(o => `<option ${jogo.resp[i] === o ? 'selected' : ''}>${o}</option>`).join('')}</select> ${q.depois}</p>`;
+  }).join('');
+  $('veredito').textContent = jogo.fim ? FINAL : '';
+  $('caderno').hidden = false;
+}
+const FINAL = 'CASO ENCERRADO. Não foi um ataque: levaram o núcleo que resfriava a torre, e ela explodiu. Os anéis piscaram por minutos e ninguém desligou nada. No farol atrás da lua, alguém ainda responde. Fim do capítulo 1.';
+$('abrir').onclick = abrirCaderno;
+$('fechar').onclick = () => { $('caderno').hidden = true; };
+$('frases').onchange = e => { jogo.resp[e.target.dataset.i] = e.target.value; };
+$('concluir').onclick = () => {
+  const vazias = jogo.resp.filter(x => !x).length;
+  const erradas = PERGUNTAS.filter((q, i) => jogo.resp[i] !== q.certo).length;
+  if (vazias) $('veredito').textContent = 'Faltam ' + vazias + ' lacuna(s).';
+  else if (erradas) { $('veredito').textContent = erradas === 1 ? 'Uma frase não bate com as provas.' : erradas + ' frases não batem com as provas.'; tom(160, 0.3, 'sawtooth'); }
+  else { jogo.fim = true; $('veredito').textContent = FINAL; [440, 554, 659, 880].forEach((f, i) => tom(f, 0.9, 'triangle', 0.1, i * 0.18)); }
+};
 
-let toque = null;
-$('cena').addEventListener('pointerdown', e => { toque = { id: e.pointerId, x: e.clientX }; });
+// girar o céu
+let toque = null, giroLente = 0;
+$('cena').addEventListener('pointerdown', e => { toque = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', e => {
   if (!toque || e.pointerId !== toque.id) return;
-  az = Math.max(-1.3, Math.min(1.3, az - (e.clientX - toque.x) * 0.008));
-  toque.x = e.clientX;
+  const dx = e.clientX - toque.x, dy = e.clientY - toque.y;
+  if (jogo.alvo === 'torre' || jogo.alvo === 'porto') giroLente -= dx * 0.008;
+  else if (!jogo.alvo) {
+    jogo.az = Math.max(-1.4, Math.min(1.4, jogo.az - dx * 0.007));
+    jogo.el = Math.max(-0.4, Math.min(0.8, jogo.el + dy * 0.005));
+  }
+  toque.x = e.clientX; toque.y = e.clientY;
 });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { toque = null; });
 
@@ -190,49 +367,120 @@ function ajustar() {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
-  // afasta em telas estreitas para os anéis caberem
-  camera.userData.raio = Math.max(22, 4.6 / (Math.tan(THREE.MathUtils.degToRad(22.5)) * camera.aspect));
-  camera.updateProjectionMatrix();
-  lua.position.copy(destino).lerp(posCamera(0, camera.userData.raio), 0.24);
 }
 
-let antes = performance.now();
+// há lua ou planeta entre a câmera e o alvo?
+function visivel(alvo) {
+  if (alvo !== 'nave' && alvo !== 'cargueiro') return true;
+  const p = (alvo === 'nave' ? fuga : cargueiro).position, dir = p.clone().sub(camera.position), dist = dir.length();
+  const raio = new THREE.Ray(camera.position, dir.normalize()), hit = V();
+  return ![[lua.position, RL], [V(0, 0, 0), R]].some(([c, rr]) => raio.intersectSphere(new THREE.Sphere(c, rr), hit) && hit.distanceTo(camera.position) < dist);
+}
+
+function mundo(t, agora) { // t = minuto observado (negativo = passado)
+  const min = -t;
+  cidade.visible = min > 39; ruina.visible = min <= 39;
+  const k = THREE.MathUtils.clamp((min - 38) / 2.5, 0, 1);
+  const forca = min > 37 && min < 40.5 ? (min > 40 ? (40.5 - min) * 2 : Math.min(1, (min - 37) / 2)) : 0;
+  boom.visible = forca > 0;
+  if (forca) {
+    boom.scale.setScalar(0.35 + (1 - k) * 0.9 + 0.3);
+    luzes.forEach(l => { l.material.opacity = Math.min(1, forca); });
+  }
+  const alerta = min < 53, pisca = min < 49 && Math.floor(agora / 260) % 2;
+  aneisTorre.forEach(a => a.material.color.set(alerta ? (pisca ? '#ffe0a8' : '#ff5a1f') : '#66c8ff'));
+  // núcleo: no alto da torre, desce, vai ao porto e parte com a nave
+  const ida = THREE.MathUtils.clamp((57 - min) / 4, 0, 1);
+  nucleo.visible = min > 52;
+  if (ida < 0.4) nucleo.position.set(0, mix(0.48, 0.05, ida / 0.4), 0);
+  else { const u = (ida - 0.4) / 0.6; nucleo.position.set(PX * u, curvaChao(PX * u, PZ * u) + 0.06, PZ * u); }
+
+  const u = THREE.MathUtils.clamp((52 - min) / 7, 0, 1); // 0 no porto, 1 no farol
+  fuga.position.copy(rota.getPoint(u));
+  fuga.scale.setScalar(mix(0.06, 0.4, Math.min(1, u * 5)));
+  if (min >= 52) fuga.quaternion.copy(base.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2));
+  else fuga.quaternion.setFromUnitVectors(V(0, 1, 0), rota.getTangent(u).normalize());
+  rastro.visible = u > 0 && u < 1;
+  rastro.geometry.setDrawRange(0, Math.round(u * 100) + 1);
+
+  const c = THREE.MathUtils.clamp((60 - min) / 22, 0, 1);
+  cargueiro.position.copy(rotaCarga.getPoint(c));
+  cargueiro.quaternion.setFromUnitVectors(V(0, 1, 0), rotaCarga.getTangent(c).normalize());
+  estacao.rotation.z = t * 0.25;
+  farol.rotation.y = agora / 900;
+  nuvens.rotation.y = 0;
+}
+
+let ultimo = '';
+function texto(min) {
+  if (performance.now() < avisoAte) return aviso;
+  if (jogo.alvo) return min <= 39 && (jogo.alvo === 'torre' || jogo.alvo === 'porto') ? 'Só há cinzas. Aumente a distância.' : 'Se isto importa, fotografe.';
+  if (min < 37) return 'Só restou uma cratera. Aumente sua distância para ver o passado.';
+  if (min < 41) return 'O clarão! Aponte a lente para a cidade.';
+  return 'Há movimento no céu. Toque num círculo para usar a lente.';
+}
+
 function quadro(agora) {
-  const dt = Math.min((agora - antes) / 1000, 0.05);
-  antes = agora;
-  visto += (alvo - visto) * Math.min(1, dt * 7); // o salto não é instantâneo
-  const t = -visto;                              // minuto observado
+  const antes = visto;
+  visto += (jogo.d - visto) * 0.12; // o salto não é instantâneo
+  if (Math.abs(jogo.d - visto) < 0.02) visto = jogo.d;
+  if ((antes - 39.5) * (visto - 39.5) < 0) { tom(70, 1.4, 'sawtooth', 0.3); tom(140, 0.8, 'triangle', 0.2); }
+  mundo(-visto, agora);
 
-  cidade.visible = t < -CLARAO;
-  cratera.visible = t > -38;
-  const forca = Math.max(0, 1 - Math.abs(t + 39) / 2.5);
-  clarao.visible = forca > 0;
-  clarao.scale.setScalar(0.3 + forca * 0.9);
-  clarao.material.opacity = 0.35 + forca * 0.55;
-
-  const k = THREE.MathUtils.clamp((t + PARTIDA) / (PARTIDA - CLARAO), 0, 1); // 0 = saindo, 1 = chegou
-  const voando = t >= -PARTIDA && t <= -CLARAO + 0.3;
-  nave.visible = voando;
-  rastro.visible = voando && k > 0;
-  rastro.geometry.setDrawRange(0, Math.round(k * 80) + 1);
-  nave.position.copy(curva.getPoint(k));
-  nave.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curva.getTangent(k).normalize());
-  if (voando) viuNave = true;
-
-  aneis.forEach((a, i) => { a.rotation.y = agora / 1400 + i; a.children[2].position.y = 0.78; });
-  camera.position.copy(posCamera(az, camera.userData.raio));
-  camera.lookAt(0, -0.5, 0);
-  interface_(t);
+  const emCidade = jogo.alvo === 'torre' || jogo.alvo === 'porto';
+  const longe = olho(jogo.az, jogo.el, Math.max(30, 6.4 / (Math.tan(THREE.MathUtils.degToRad(20)) * camera.aspect)));
+  if (emCidade) {
+    const centro = jogo.alvo === 'torre' ? V(0, 0.2, 0) : V(PX - 0.14, 0.04, PZ - 0.04);
+    const d = jogo.alvo === 'torre' ? 1 : 0.8;
+    const desloc = V(0.75, 0.75, 1.15).applyAxisAngle(V(0, 1, 0), giroLente).multiplyScalar(d * Math.max(1, 0.55 / camera.aspect));
+    camera.position.copy(base.localToWorld(centro.clone().add(desloc)));
+    camera.up.copy(rumo); camera.fov = 40;
+    camera.lookAt(base.localToWorld(centro));
+  } else {
+    camera.position.copy(longe); camera.up.set(0, 1, 0);
+    camera.fov = jogo.alvo ? 9 : 40;
+    camera.lookAt(jogo.alvo ? (jogo.alvo === 'nave' ? fuga : cargueiro).position : V(0, 0, 0));
+  }
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   renderer.render(cena, camera);
+  if (pedirFoto) { const a = pedirFoto; pedirFoto = null; fotografar(a); }
+
+  // círculos da lente
+  const alvos = { cidade: base.position, nave: fuga.position, cargueiro: cargueiro.position };
+  for (const k in marcas) {
+    const p = alvos[k].clone().project(camera);
+    let ve = !jogo.alvo && jogo.comecou;
+    if (ve && k === 'cidade') ve = rumo.dot(camera.position.clone().sub(base.position).normalize()) > 0.15;
+    if (ve && k === 'nave') ve = visto < 52.5 && visto > 30 && visivel('nave');
+    if (ve && k === 'cargueiro') ve = visto > 38 && visivel('cargueiro');
+    marcas[k].hidden = !ve;
+    marcas[k].style.left = (p.x + 1) / 2 * innerWidth + 'px';
+    marcas[k].style.top = (1 - p.y) / 2 * innerHeight + 'px';
+  }
+
+  const min = Math.round(visto), n = Object.keys(jogo.fotos).length;
+  $('tempo').textContent = min ? min + ' MIN ATRÁS' : 'AGORA';
+  $('sub').textContent = jogo.alvo ? 'LENTE: ' + jogo.alvo : '';
+  $('valor').textContent = Math.round(jogo.d);
+  const fala = texto(visto);
+  if (fala !== ultimo) $('fala').textContent = ultimo = fala;
+  $('abrir').textContent = 'CADERNO ' + n;
+  $('foto').hidden = $('sair').hidden = !jogo.alvo;
+  $('dica').hidden = !!jogo.alvo;
+  $('lentes').hidden = !emCidade;
+  $('vTorre').className = jogo.alvo === 'torre' ? 'ativo' : '';
+  $('vPorto').className = jogo.alvo === 'porto' ? 'ativo' : '';
   requestAnimationFrame(quadro);
 }
 
-window.claude?.hot?.snapshot(() => ({ alvo, az, viuNave, resolvido }));
-function iniciar(d) {
-  if (d && typeof d.alvo === 'number') {
-    ({ alvo, az, viuNave, resolvido } = d);
-    visto = alvo; $('dist').value = alvo;
+window.claude?.hot?.snapshot(() => jogo);
+function iniciar(dados) {
+  if (dados && dados.fotos) {
+    Object.assign(jogo, dados);
+    visto = jogo.d; $('dist').value = jogo.d;
+    if (jogo.comecou) $('inicio').hidden = true;
   }
+  $('comecar').disabled = false; $('comecar').textContent = 'COMEÇAR';
   addEventListener('resize', ajustar);
   ajustar();
   requestAnimationFrame(quadro);
