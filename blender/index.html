@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa do Blender</title>
+<meta name="claude:search" content="Mapa ilustrado de como o Blender funciona por dentro, em português: o caminho de um objeto até a imagem, 22 partes do código com tamanho, explicação e pasta, e testes feitos no programa. Tem busca por parte. Visual branco, preto e laranja com macacos 3D. Guia de arquitetura, anatomia do código-fonte.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,600;112,800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#161616,#f3f1ee);--mut:light-dark(#5b5b5b,#b3aea8);--line:light-dark(#d9d9d9,#383838);--or:#ff8a2b;--tx:light-dark(#a84300,#ff9d4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;font-stretch:112%;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5.4vw,52px)}h2{font-size:clamp(26px,3.6vw,38px)}h3{font-size:19px;line-height:1.25;margin:0}
+p{margin:0;max-width:66ch}code{font:13.5px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--mut)}
+.b{padding:clamp(32px,5vw,64px) max(5vw,16px,calc((100vw - 1240px)/2))}
+.top{padding-bottom:24px;display:grid;gap:14px}
+figure{margin:0;background:#c9c9c7;color:#161616}figure img{display:block;width:100%;height:auto}
+figcaption{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px max(5vw,16px) 18px;background:var(--or)}
+figcaption b{display:block;font-size:clamp(22px,3.4vw,36px);line-height:1.1;font-weight:800}
+ol{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:24px}
+ol li{border-top:3px solid var(--ink);padding-top:12px}ol p{margin-top:6px}
+.or{background:var(--or);color:#161616}.or code{color:#161616}
+label{display:block;font-weight:600;margin:24px 0 6px}
+input{width:100%;max-width:440px;height:48px;padding:0 14px;font:inherit;color:inherit;background:transparent;border:2px solid var(--ink);border-radius:0}
+input:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.g{margin-top:36px}.g>h3{font-size:22px;padding-bottom:8px;border-bottom:3px solid var(--ink)}
+.r{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:8px 32px;padding:18px 0;border-bottom:1px solid var(--line)}
+.r code{display:block;margin-top:8px}.bar{height:12px;background:var(--or);margin:9px 0 4px;min-width:2px}.n{color:var(--mut);font-size:14px}
+.t{color:var(--tx);font-weight:600;margin-top:8px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;margin:28px 0 0}dt{font-size:15px}dd{margin:0;font-size:36px;font-weight:800;line-height:1.1}dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+ul{padding-left:20px;margin:16px 0 0;max-width:72ch}ul li+li{margin-top:8px}
+@media(max-width:640px){.r{grid-template-columns:minmax(0,1fr)}figcaption{font-size:14px}}
+</style></head><body>
+<header class="b top"><h1>O Blender por dentro</h1>
+<p>Ele guarda o que você modelou e refaz o resto a cada mudança. O macaco da esquerda é o arquivo de verdade; os outros dois são calculados na hora, sem alterar o original.</p></header>
+<figure><img src="capa.jpg" width="1600" height="600" alt="Três cabeças de macaco laranja feitas no Blender: a primeira com poucas faces, a segunda subdividida, a terceira lisa">
+<figcaption><div><b>500</b>faces: o que fica salvo</div><div><b>1.968</b>faces: uma subdivisão</div><div><b>7.872</b>faces: duas, com sombreado suave</div></figcaption></figure>
+
+<section class="b"><h2>O caminho de um clique até a imagem</h2><ol id="passos"></ol></section>
+
+<section class="b or"><h2>O tamanho do que você pediu</h2><dl id="num"></dl>
+<p style="margin-top:28px">Linhas contadas no código-fonte de 23/12/2026 (versão 5.4 em desenvolvimento), com comentários, linhas vazias e bibliotecas incluídas. Operadores, modificadores e nós contados no Blender 5.3.1 em execução.</p></section>
+
+<section class="b"><h2>As partes e como cada uma funciona</h2>
+<label for="busca">Procurar uma parte</label><input id="busca" type="search" placeholder="osso, luz, tecido, arquivo…" autocomplete="off">
+<div id="partes"></div><p id="nada" hidden style="margin-top:24px">Nenhuma parte com esse nome.</p></section>
+
+<section class="b or"><h2>O que isto cobre, e o que não cobre</h2><ul>
+<li>É um mapa: li os pontos centrais de cada parte, não os 4,6 milhões de linhas.</li>
+<li>“Testado” quer dizer que rodei um caso simples no Blender 5.3.1 e conferi o resultado. O código lido é da versão seguinte e pode ter diferenças.</li>
+<li>Não testei fluidos, escultura, rastreamento de vídeo, edição de vídeo, composição nem a interface.</li>
+<li>O Blender como um todo é GPL. Estudar é livre, mas um programa distribuído com trechos dele precisa seguir a GPL. O código do Cycles que abri é Apache 2.0, mais permissivo.</li>
+<li>Imagens e modelos que você cria com o Blender são seus.</li></ul></section>
+<script>{
+const $=i=>document.getElementById(i);
+const passos=[['Evento','Um laço sem fim recebe mouse e teclado, trata, avisa o que mudou e redesenha.','WM_main'],['Operador','Cada ação, como mover ou extrudar, é um operador. O botão, o atalho e o script chamam o mesmo.','bpy.ops'],['Dados','O operador altera os dados originais: malha, material, luz, osso.','DNA'],['Dependências','Um grafo descobre o que foi afetado e recalcula só isso, em paralelo, numa cópia.','depsgraph'],['Resultado','Modificadores, animação e física rodam sobre a cópia.','modifiers'],['Imagem','EEVEE ou Cycles transforma a cópia em pixels.','render']];
+$('passos').innerHTML=passos.map(p=>`<li><h3>${p[0]}</h3><p>${p[1]}</p><code>${p[2]}</code></li>`).join('');
+$('num').innerHTML=[['4,6 mi','linhas de código'],['2.552','operadores'],['83','modificadores'],['29','restrições de animação'],['290','nós de geometria']].map(n=>`<div><dt>${n[1]}</dt><dd>${n[0]}</dd></div>`).join('');
+// nome, linhas, explicação, pasta, teste, palavras extras de busca
+const G=[
+['Base',[
+['Dados (DNA)',52258,'Define a forma de tudo que é salvo: objeto, malha, luz, cena. O arquivo .blend leva junto a descrição dessas estruturas, e por isso versões diferentes conseguem se ler.','source/blender/makesdna'],
+['Propriedades (RNA)',207327,'Uma camada que dá nome, limite e descrição a cada dado. Dela saem os campos da interface, a animação de quase qualquer valor e a API de Python.','source/blender/makesrna'],
+['Arquivo .blend',58851,'Uma sequência de blocos: tipo, tamanho, endereço antigo e conteúdo. Ao abrir, os endereços antigos são trocados pelos novos.','source/blender/blenloader','Salvou um arquivo com o cabeçalho novo, BLENDER17-01v0503.','salvar abrir'],
+['Grafo de dependências',26276,'Cada cálculo é um nó que espera seus pais terminarem. Os dados originais são copiados antes de avaliar.','source/blender/depsgraph','Um cubo de 8 vértices gerou 386 no resultado e continuou com 8 no original.','depsgraph'],
+['Núcleo',396914,'As regras de cada tipo de dado: criar, copiar, apagar, avaliar. É onde as outras partes se encontram.','source/blender/blenkernel']]],
+['Modelagem',[
+['Edição de malha (BMesh)',84828,'Vértices, arestas, faces e “loops”, que são os cantos das faces. Os loops ligam faces vizinhas em anéis, e assim extrusão e bisel acham a vizinhança sem percorrer a malha toda.','source/blender/bmesh','','extrudar bevel bisel'],
+['Modificadores',58843,'Uma pilha: cada um recebe a malha do anterior e devolve outra.','source/blender/modifiers','Bisel seguido de subdivisão levou um cubo de 6 faces a 384.','subdivisão espelho array'],
+['Booleanos e geometria',46030,'União, corte e interseção têm três métodos: exato, manifold (rápido) e o antigo em ponto flutuante. Aqui também ficam curvas e abertura de UV.','source/blender/geometry','Cubo menos esfera deu 236 faces nos três métodos.','uv curva corte'],
+['Nós de geometria',64138,'A árvore de nós vira um grafo de funções “preguiçosas”: só é calculado o que a saída realmente pede.','source/blender/nodes/geometry','Uma árvore com um nó trocou um plano por uma esfera de 320 faces.','geometry nodes procedural'],
+['Escultura e pintura',111643,'A malha é dividida numa árvore de blocos, e o pincel mexe só nos blocos que toca. São mais de 25 pincéis de malha, um arquivo para cada.','source/blender/editors/sculpt_paint','','sculpt pincel textura']]],
+['Animação e física',[
+['Animação',21365,'Cada valor animado é uma curva. Entre dois quadros-chave, ele resolve uma Bézier para achar o valor do momento.','source/blender/animrig','De 0 a 10 com aceleração suave: 0 · 1,56 · 5 · 8,44 · 10.','keyframe curva'],
+['Ossos e cinemática inversa',18922,'Os ossos são calculados do pai para o filho. Na cinemática inversa você move a mão e o programa acha os ângulos do braço, aproximando aos poucos.','intern/iksolver, intern/itasc','A ponta da corrente chegou exatamente ao alvo.','armature rig esqueleto ik'],
+['Corpos rígidos',1808,'Uma ponte para o motor Bullet, que calcula queda e colisão.','intern/rigidbody','Um cubo de 2 m caiu e parou apoiado no chão, sem atravessar.','bullet colisão gravidade'],
+['Tecido e cabelo',7311,'Uma rede de massas e molas. A cada passo calcula as forças, acha as velocidades, corrige colisões e move os pontos.','source/blender/simulation','Um pano caiu sobre uma esfera e ficou apoiado, com as bordas penduradas.','cloth pano roupa'],
+['Fluidos e fumaça',6280,'Uma ponte para o Mantaflow, que simula o fluido numa grade. O tamanho é só da ponte; o motor fica em extern.','intern/mantaflow','','água fogo fumaça']]],
+['Imagem',[
+['Cycles',241437,'Lança raios da câmera, deixa-os bater nas superfícies e soma a luz de muitos caminhos sorteados. Depois remove o ruído. É lento e realista.','intern/cycles','Renderizou a imagem do topo desta página.','render luz raio path tracing'],
+['EEVEE',115685,'Desenha pela placa de vídeo, como um jogo: sombras em mapas, reflexos aproximados e várias amostras somadas.','source/blender/draw/engines/eevee','O mesmo cubo saiu com o mesmo brilho no Cycles e no EEVEE.','render tempo real luz'],
+['Placa de vídeo',194101,'Uma camada única sobre Vulkan, Metal e OpenGL, para o resto do programa não depender do sistema.','source/blender/gpu','','gpu shader'],
+['Composição',38545,'Nós que tratam a imagem pronta: cor, desfoque, recorte, mistura.','source/blender/compositor','','pós efeitos']]],
+['Uso e extensão',[
+['Editores e interface',847769,'A maior parte do código. A janela é dividida em áreas, e cada área mostra um editor: 3D, nós, linha do tempo, propriedades. A soma inclui escultura.','source/blender/editors','','tela botão menu'],
+['Python e complementos',94300,'Expõe quase tudo para scripts. Boa parte dos menus e painéis é escrita em Python, assim como os complementos de glTF, FBX e esqueletos prontos.','source/blender/python, scripts','Todos os testes desta página foram feitos por script.','bpy addon script'],
+['Importar e exportar',71028,'USD, Alembic, OBJ, PLY, STL e a leitura de FBX em C++; glTF e a gravação de FBX como complementos em Python.','source/blender/io','Exportou o macaco em GLB, OBJ, STL, FBX e USD.','glb gltf jogo formato']]]];
+const max=847769,f=n=>n.toLocaleString('pt-BR'),s=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+$('partes').innerHTML=G.map(([t,a])=>`<div class="g"><h3>${t}</h3>${a.map(p=>`<div class="r"><div><h3>${p[0]}</h3><div class="bar" style="width:${p[1]/max*100}%"></div><div class="n">${f(p[1])} linhas</div></div><div><p>${p[2]}</p>${p[4]?`<p class="t">Testado: ${p[4]}</p>`:''}<code>${p[3]}</code><span hidden>${p[5]||''}</span></div></div>`).join('')}</div>`).join('');
+const filtra=()=>{const q=s($('busca').value.trim());let n=0;document.querySelectorAll('.g').forEach(g=>{let k=0;g.querySelectorAll('.r').forEach(r=>{const v=s(r.textContent).includes(q);r.hidden=!v;r.style.display=v?'':'none';k+=v});g.hidden=!k;n+=k});$('nada').hidden=!!n};
+$('busca').addEventListener('input',filtra);
+window.claude?.hot?.snapshot?.(()=>({q:$('busca').value}));
+window.claude?.hot?.ready?.(d=>{if(d?.q){$('busca').value=d.q;filtra()}});
+}</script></body></html>
