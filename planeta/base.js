@@ -23,6 +23,10 @@ export const INFO = [['Ar'], ['Pedra', .9, 0, 0, 0], ['Terra', .35, 1, 1, 1], ['
 const S = l => { const t = new Uint8Array(64); for (const b of l) t[b] = 1; return t; };
 export const VAZADO = S([0, 8, 10, 14, 16, 17]); // deixa ver o que está atrás
 export const PASSA = S([0, 8, 16, 17]); // o corpo atravessa
+// Estilo suave: 1 terreno contínuo, 2 copas, 3 troncos, 4 coisas feitas (continuam em bloco).
+export const GRUPO = new Uint8Array(64); for (const b of [1, 2, 3, 4, 5, 12, 13, 14, 19, 20, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]) GRUPO[b] = 1; for (const b of [7, 21, 23]) GRUPO[b] = 2; for (const b of [6, 15, 22]) GRUPO[b] = 3; for (const b of [9, 10, 11, 18, 35, 36, 37, 38]) GRUPO[b] = 4;
+// Quanto uma célula está dentro (+) ou fora (−) do terreno. h e fr dão a altura natural da coluna: o chão fica em h + fr + 0,5.
+export const campo = (cheio, k, h, fr) => fr >= 0 && cheio === (k <= h) ? Math.max(-1, Math.min(1, h + fr - k)) : cheio ? .5 : -.5;
 export const LUZ = new Uint8Array(64); LUZ[B.luz] = 10; LUZ[B.cristal] = 7; LUZ[B.nucleo] = 9;
 export const BIOMAS = ['Oceano', 'Praia', 'Campo', 'Floresta', 'Selva', 'Savana', 'Deserto', 'Pinheiral', 'Geleira', 'Montanha'];
 

@@ -24,8 +24,9 @@ export function geraLua(g, D, { ruido, fbm }, diz) {
   const far = POUSOS.map(p => { const o = deDir(...direcao(p[1], p[2])); const e = x => Math.max(5, Math.min(N - 6, Math.floor(x))); return (o.f * N + e(o.y)) * N + e(o.x); }); // longe da borda da face, para o módulo caber inteiro
   for (const c0 of far) { const [f, i, j] = daCol(c0); let s = 0, n = 0; viz(f, i, j, 9, c => { s += alt[c]; n++; }); const m = s / n; viz(f, i, j, 22, (c, d) => { const k = Math.max(0, Math.min(1, (d - 13) / 9)); alt[c] = m + (alt[c] - m) * k; }); }
   const h = new Uint8Array(NCOL), w = new Uint8Array(NCOL), b = new Uint8Array(NCOL), tm = new Uint8Array(NCOL); for (let c = 0; c < NCOL; c++) { h[c] = Math.max(8, Math.min(68, alt[c] | 0)); tm[c] = Math.max(0, Math.min(255, tom[c] * 255 + (acaso(c, 31) - .5) * 14)); b[c] = mar[c] < corte ? 0 : 1; }
+  const fr = new Uint8Array(NCOL); for (let c = 0; c < NCOL; c++) fr[c] = h[c] === (alt[c] | 0) ? (alt[c] % 1) * 255 : 128;
   const a17 = daCol(far[5]), laranja = new Set(); viz(a17[0], a17[1] + 7, a17[2] - 5, 3.2, c => laranja.add(c));
-  return { h, w, b, tom: tm, far, n1, n2, n3, laranja };
+  return { h, w, b, fr, tom: tm, far, n1, n2, n3, laranja };
 }
 
 const REG = [B.reg0, B.reg1, B.reg2, B.reg3, B.reg4], solo = (G, c) => G.laranja.has(c) ? B.laranja : REG[Math.max(0, Math.min(4, Math.round(G.tom[c] / 255 * 4 + (acaso(c, 32) - .5) * .5)))];
