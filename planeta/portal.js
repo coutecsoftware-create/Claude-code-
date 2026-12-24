@@ -1,7 +1,7 @@
 // O portal: um relógio gigante que abre para o século do objeto. As paisagens são pintadas aqui, uma por século.
 import * as T from 'three';
 import { junta, caixa, rosca } from './formas.js';
-import { matBoneco, matTraco, U } from './visual.js';
+import { matPeca, U } from './visual.js';
 const TR = '#2E2028', N = 512, PI = Math.PI;
 const tela = document.createElement('canvas'); tela.width = tela.height = N; const x = tela.getContext('2d');
 const forma = (P, f, l = 5) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = f; x.fill(); if (l) { x.lineWidth = l; x.strokeStyle = TR; x.lineJoin = 'round'; x.stroke(); } };
@@ -32,9 +32,9 @@ const PINTA = {
 export const ERAS = Object.keys(PINTA), pinta = s => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); (PINTA[s] || PINTA.XX)(); x.restore(); return tela; };
 export class Portal {
   constructor() {
-    const g = this.g = new T.Group(), O = '#E0B23F'; this.mapa = new T.CanvasTexture(tela); this.mapa.colorSpace = T.NoColorSpace;
-    const L = [[rosca(2.75, .2, 12, 60), O], [rosca(2.5, .07, 8, 60), '#FFF3D0'], [caixa(.34, .5, .4, .08), O, { p: [0, 3.05, 0] }], [rosca(.24, .07, 8, 20), O, { p: [0, 3.45, 0] }]]; for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; L.push([caixa(i % 3 ? .1 : .2, i % 3 ? .26 : .36, .5, .03, 1), i % 3 ? TR : '#C8412F', { p: [Math.sin(a) * 2.75, Math.cos(a) * 2.75, 0], r: [0, 0, -a] }]); }
-    const geo = junta(L), t = matTraco.clone(); t.uniforms = { ...matTraco.uniforms, esp: { value: .04 } }; const aro = new T.Mesh(geo, matBoneco); aro.layers.enable(2); g.add(aro, new T.Mesh(geo, t));
+    const g = this.g = new T.Group(), O = '#B98A3E'; this.mapa = new T.CanvasTexture(tela); this.mapa.colorSpace = T.NoColorSpace;
+    const L = [[rosca(2.75, .2, 12, 60), O, { a: .34 }], [rosca(2.5, .07, 8, 60), '#FFF3D0'], [caixa(.34, .5, .4, .08), O, { p: [0, 3.05, 0] }], [rosca(.24, .07, 8, 20), O, { p: [0, 3.45, 0] }]]; for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; L.push([caixa(i % 3 ? .1 : .2, i % 3 ? .26 : .36, .5, .03, 1), i % 3 ? TR : '#C8412F', { p: [Math.sin(a) * 2.75, Math.cos(a) * 2.75, 0], r: [0, 0, -a] }]); }
+    const aro = new T.Mesh(junta(L), matPeca); aro.layers.enable(2); g.add(aro);
     this.u = { mapa: { value: this.mapa }, abre: { value: 0 }, tempo: U.tempo, par: { value: new T.Vector2() } };
     const m = new T.Mesh(new T.CircleGeometry(2.6, 48), new T.ShaderMaterial({ uniforms: this.u, side: T.DoubleSide, vertexShader: 'varying vec2 p;void main(){p=position.xy/2.6;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D mapa;uniform float abre,tempo;uniform vec2 par;varying vec2 p;void main(){float r=length(p);float o=.03*sin(atan(p.y,p.x)*7.+tempo*4.);if(r>abre+o)discard;float g=(1.-abre)*5.+smoothstep(.72,1.05,r/max(abre,.01))*.5*sin(tempo*1.5);float c=cos(g),s=sin(g);vec2 q=mat2(c,-s,s,c)*p;vec3 k=texture2D(mapa,q*.42+.5+par*.07).rgb;float b=smoothstep(.80,1.,r/max(abre+o,.01));k=mix(k,vec3(.55,.92,1.),b*b);k+=vec3(.5,.8,1.)*(1.-abre)*.8;gl_FragColor=vec4(k,1.);}` })); g.add(m); this.disco = m; g.visible = false;
   }
