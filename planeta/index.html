@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Século Errado na Lua</title>
-<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular deitado e computador. A pessoa controla um astronauta branco de contorno grosso numa Lua em tamanho real, com relevo e foto reais. Objetos de outros séculos, como uma caravela, uma biga romana e o 14-Bis, caíram na Lua: ela procura com um pulso, acerta o ponteiro de um relógio para trazer cada um e escolhe a que século ele pertence. Tem jato movido a luz do Sol, jipe e os 7 pousos reais para visitar.">
+<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular deitado e computador. Um astronauta branco de contorno grosso anda numa Lua em tamanho real, com relevo e cor medidos por sondas. Ele acha 24 objetos de outros séculos, acerta o ponteiro de um relógio para trazer cada um e escolhe o século certo para abrir o portal. Cada um dos 7 pousos reais tem missão própria, como golfe, espelho para a Terra e solo laranja, e uma corrida de jipe com rampas.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}</script>
@@ -16,24 +16,27 @@
   <p id="sub">Toque na Lua ou em um dos pousos reais.</p>
   <div class="linha"><button id="pousar" class="forte" type="button">Pousar aqui</button><button id="continuar" type="button" hidden>Continuar de onde parei</button></div>
   <label for="hora">Posição do Sol</label><input id="hora" type="range" min="0" max="359" step="1">
-  <p id="credito">Astronauta baseado no motor de personagens de github.com/paullabs</p>
+  <p id="credito">Mapas da Lua: NASA, USGS e DLR. Astronauta baseado no motor de personagens de github.com/paullabs</p>
 </section>
 <section id="hud" hidden>
-  <div id="medidor"><div id="anel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/></svg></div><span id="luzT">Energia do Sol</span></div>
+  <div id="medidor"><div id="anel"><canvas id="cara" width="96" height="96" aria-hidden="true"></canvas></div><span id="luzT">Energia do Sol</span></div>
   <div id="topo"><b id="onde"></b><span id="pos"></span><p id="missao"></p></div>
   <nav><button id="jipe" type="button" hidden>Chamar jipe</button><button id="album" type="button">Álbum<em id="qtd"></em></button></nav>
   <div id="manche" aria-hidden="true"><i id="pino"></i></div>
   <b id="velo" hidden></b>
   <button id="agir" type="button" hidden></button>
   <div id="maos"><button id="pulsar" type="button" aria-label="Pulso: procurar objetos de outro século"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="4"/><path d="M15 33a13 13 0 0 1 0-18M33 15a13 13 0 0 1 0 18M8.500 39.500a22 22 0 0 1 0-31M39.500 8.500a22 22 0 0 1 0 31"/></svg></button><button id="pular" type="button" aria-label="Pular. Segure no ar para usar o jato"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m11 25 13-13 13 13M11 37l13-13 13 13"/></svg></button></div>
-  <div id="sintonia"><button id="dial" type="button" aria-label="Toque quando o ponteiro passar na faixa laranja"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fundo" cx="50" cy="50" r="46"/><circle class="pista" cx="50" cy="50" r="40"/><circle id="faixa" cx="50" cy="50" r="40"/><g id="ponteiro"><path d="M50 50V7"/><circle cx="50" cy="50" r="5"/></g></svg><b id="conta"></b></button><span>Toque quando o ponteiro passar na faixa</span></div>
-  <p id="teclas">WASD anda, Shift vai devagar, Espaço pula e liga o jato, F ou clique solta o pulso, E interage, J chama o jipe, I abre o álbum</p>
+  <div id="sintonia"><button id="dial" type="button" aria-label="Toque quando o ponteiro passar na faixa laranja"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fundo" cx="50" cy="50" r="46"/><circle class="pista" cx="50" cy="50" r="40"/><circle id="faixa" cx="50" cy="50" r="40"/><g id="ponteiro"><path d="M50 50V7"/><circle cx="50" cy="50" r="5"/></g></svg><b id="conta"></b></button><span id="vidas" aria-label="Tentativas"></span></div>
+  <div id="mira" hidden aria-hidden="true"></div>
+  <div id="forca" hidden aria-hidden="true"><i id="forcaP"></i></div>
+  <b id="conta3" aria-live="assertive"></b>
 </section>
-<aside id="painel" hidden aria-label="Álbum"><header><h2>Álbum dos séculos</h2><button id="fechar" type="button" aria-label="Fechar">✕</button></header><p><b id="total"></b><br><span id="pousos"></span></p><button id="orbitar" type="button">Decolar e pousar em outro lugar</button><div id="cartas"></div></aside>
+<aside id="painel" hidden aria-label="Álbum"><header><h2>Álbum dos séculos</h2><button id="fechar" type="button" aria-label="Fechar">✕</button></header><p><b id="total"></b><br><span id="pousos"></span></p><button id="orbitar" type="button">Decolar e pousar em outro lugar</button><div class="linha" id="opc"><button id="oMusica" type="button"></button><button id="oGraf" type="button"></button><button id="oFps" type="button"></button></div><p id="agoraFps"></p><p class="teclado">Teclas: WASD, Shift, Espaço, F (pulso), E (agir), J (jipe), I (álbum), L (farol)</p><h3>Missões dos pousos reais</h3><div id="feitos" class="cartas"></div><h3>Objetos de outros séculos</h3><div id="cartas" class="cartas"></div></aside>
 <aside id="quiz" hidden aria-label="Escolher o século"><h2 id="qNome"></h2><p id="qTxt" role="status"></p><div id="opcoes"></div></aside>
 <aside id="ficha" hidden aria-label="Local histórico"><header><h2 id="fNome"></h2><span id="fAno"></span><button id="fFechar" type="button" aria-label="Fechar">✕</button></header><p id="fHist"></p><p id="fTot"></p></aside>
 <button id="pula" type="button" hidden></button>
 <button id="som" type="button" aria-pressed="true">Som</button>
+<div id="fala" hidden></div><span id="fps" hidden></span>
 <div id="aviso" role="status"></div><div id="escuro"></div>
 </div>
 <script type="module" src="jogo.js"></script>

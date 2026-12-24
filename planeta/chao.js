@@ -10,7 +10,7 @@ export class Chao {
   constructor(cena, obra) { this.cena = cena; this.obra = obra; this.nos = new Map(); this.voando = 0; this.K = 1.7; this.rodada = 0; this.versao = 0; this.memo = new Map(); this.mostra = []; this.falta = 0; this.raiz = Array.from({ length: 6 }, (_, f) => this.no(f, 0, 0, 0)); }
   no(f, L, i, j) { const k = chave(f, L, i, j); let n = this.nos.get(k); if (!n) { const d = direcaoDe(f, (i + .5) / 2 ** L, (j + .5) / 2 ** L); n = { k, f, L, i, j, w: lado(L), d, c: new T.Vector3(...d).multiplyScalar(R), m: null, pede: false, v: -1, t: 0, filhos: null }; this.nos.set(k, n); } return n; }
   recebe(m) { this.voando--; const n = this.nos.get(m.k); if (!n) return; n.pede = false; const g = new T.BufferGeometry(); g.setIndex(indice); g.setAttribute('position', new T.BufferAttribute(m.pos, 3)); g.setAttribute('nor', new T.BufferAttribute(m.nor, 4, true)); g.setAttribute('nop', new T.BufferAttribute(m.nop, 4, true)); g.setAttribute('ext', new T.BufferAttribute(m.ext, 2)); g.boundingSphere = new T.Sphere(new T.Vector3(), m.raio);
-    if (n.m) { n.m.geometry.dispose(); if (n.m.parent) this.cena.remove(n.m); } const a = new T.Mesh(g, matChao); a.position.set(...m.C); a.matrixAutoUpdate = false; a.updateMatrix(); a.updateMatrixWorld(true); a.matrixWorldAutoUpdate = false; n.c.copy(a.position); n.raio = m.raio; n.v = m.v; n.m = a;
+    if (n.m) { n.m.geometry.dispose(); if (n.m.parent) this.cena.remove(n.m); } const a = new T.Mesh(g, matChao); a.position.set(...m.C); a.matrixAutoUpdate = false; a.updateMatrix(); a.updateMatrixWorld(true); a.matrixWorldAutoUpdate = a.frustumCulled = false; n.c.copy(a.position); n.raio = m.raio; n.v = m.v; n.m = a;
     const F = FACES[n.f]; a.onBeforeRender = () => preparaPedaco(F, m.C, n.w, this.K); }
   pede(n, d) { if (!n.pede) this.fila.push([n.m && n.sujo > n.v ? -1 : d / n.w + n.L * .001, n]); }
   // cam: posição da câmera em metros a partir do centro da Lua
@@ -23,6 +23,8 @@ export class Chao {
     while (this.voando < 4 && this.fila.length) { const n = this.fila.shift()[1]; n.pede = true; this.voando++; this.obra.postMessage({ t: 'malha', f: n.f, L: n.L, i: n.i, j: n.j, v: Math.max(this.versao, n.sujo || 0) }); }
     if (this.rodada % 120 === 0) for (const n of this.nos.values()) if (n.L > 1 && n.t < this.rodada - 500 && !n.pede) { if (n.m) n.m.geometry.dispose(); this.nos.delete(n.k); const p = this.nos.get(chave(n.f, n.L - 1, n.i >> 1, n.j >> 1)); if (p) p.filhos = null; }
   }
+  // Separa os pedaços que a câmera vê em dois grupos, de perto e de longe. O resto nem é percorrido
+  corta(cam, meio, folga) { const p = cam.position, e = cam.matrixWorld.elements, fx = -e[8], fy = -e[9], fz = -e[10], t = Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect) * folga, c = 1 / Math.hypot(1, t), s = t * c, perto = [], longe = []; for (const n of this.mostra) { const x = n.c.x - p.x, y = n.c.y - p.y, z = n.c.z - p.z, a = x * fx + y * fy + z * fz, q = x * x + y * y + z * z, r = n.raio; if (Math.sqrt(Math.max(0, q - a * a)) * c - a * s > r) continue; const d = Math.sqrt(q); if (d - r < meio) perto.push(n.m); if (d + r > meio * .9) longe.push(n.m); } return [perto, longe]; }
   /* chegou relevo mais fino: os pedaços pequenos saem e são refeitos */
   limpaFinos() { for (const n of [...this.nos.values()]) if (n.L > 4) { if (n.m) n.m.geometry.dispose(); this.nos.delete(n.k); } for (const n of this.nos.values()) if (n.L === 4) { n.filhos = null; n.sujo = this.conta + .5; } this.memo.clear(); }
   refazTudo() { this.versao = ++this.conta; } conta = 0;
