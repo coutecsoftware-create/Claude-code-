@@ -1,0 +1,7 @@
+# Para fazer (pedidos de 24/12/2026, para o final da tarde)
+Só começar quando o dono do projeto chamar.
+
+1. **Chão com defeito no 3D.** Ele viu um defeito na renderização do chão; falta saber qual (pedi print, lugar, modelo do celular e o número de "Mostrar quadros"). Suspeita, não confirmada: o chão distante aparece esticado e riscado, e a nitidez da textura no celular foi reduzida (anisotropia de 4 para 2 em `jogo.js`, mistura de escalas em `visual.js`).
+2. **Refinar mais e corrigir bugs.**
+3. **Base na Lua**, bem caprichada e bem completa.
+4. **Trocar a nave pela Eagle**, o módulo que pousou na Lua na Apollo 11. Entendimento: é a nave do jogador (hoje o foguete branco e laranja). Conferir as formas e medidas em fonte da NASA. O módulo que já aparece no local da Apollo 11 deve combinar com ela.
