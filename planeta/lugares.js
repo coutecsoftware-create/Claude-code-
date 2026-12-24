@@ -6,7 +6,7 @@ export const FORMAS = [
 ];
 // Os sete pousos: seis com gente e o primeiro no lado oculto. [nome, latitude, longitude, ano, história, tipo]
 export const POUSOS = [
-  ['Apollo 11', .67, 23.47, 1969, 'Armstrong e Aldrin, os primeiros a pisar na Lua.', 1], ['Apollo 12', -3.01, -23.42, 1969, 'Pousou pertinho da sonda Surveyor 3.', 1], ['Apollo 14', -3.64, -17.48, 1971, 'Alan Shepard deu tacadas de golfe aqui.', 1], ['Apollo 15', 26.13, 3.63, 1971, 'O primeiro carro na Lua.', 2], ['Apollo 16', -8.97, 15.5, 1972, 'O primeiro pouso nas terras altas.', 2], ['Apollo 17', 20.19, 30.77, 1972, 'A última visita. Acharam solo laranja!', 2], ["Chang'e 4", -45.44, 177.6, 2019, 'O primeiro pouso no lado oculto.', 3],
+  ['Apollo 11', .67416, 23.47314, 1969, 'Armstrong e Aldrin, os primeiros a pisar na Lua.', 1], ['Apollo 12', -3.0128, -23.4219, 1969, 'Pousou pertinho da sonda Surveyor 3.', 1], ['Apollo 14', -3.64589, -17.47194, 1971, 'Alan Shepard deu tacadas de golfe aqui.', 1], ['Apollo 15', 26.13239, 3.6333, 1971, 'O primeiro carro na Lua.', 2], ['Apollo 16', -8.97341, 15.49859, 1972, 'O primeiro pouso nas terras altas.', 2], ['Apollo 17', 20.1908, 30.77168, 1972, 'A última visita. Acharam solo laranja!', 2], ["Chang'e 4", -45.4446, 177.5991, 2019, 'O primeiro pouso no lado oculto.', 3],
 ];
 const G = Math.PI / 180, KM = 1737.4;
 export const direcao = (lat, lon) => { const c = Math.cos(lat * G); return [c * Math.cos(lon * G), Math.sin(lat * G), -c * Math.sin(lon * G)]; };

@@ -1,6 +1,6 @@
 // Oficina: monta os pedaços do chão fora da tela, para o jogo não travar.
 import { R, NIV, Q, MALHA, FACES, direcaoDe, faceDe, lado, chave, ponto } from './esfera.js';
-import { prepara, alturas } from './terreno.js';
+import { prepara, alturas, buscaRegiao, poeRegiao } from './terreno.js';
 const B = Q + 3, V = Q + 1, guarda = new Map();
 let sol = [1, 0, 0], tempo = 0;
 
@@ -30,7 +30,8 @@ function malha(f, L, i, j) {
   return { pos, nor, nop, ext, C, raio: Math.sqrt(raio) };
 }
 self.onmessage = async ({ data: m }) => {
-  if (m.t === 'prepara') { sol = m.sol; await prepara(); for (let f = 0; f < 6; f++) for (let L = 0; L < 4; L++) for (let i = 0; i < 2 ** L; i++) for (let j = 0; j < 2 ** L; j++) grade(f, L, i, j); postMessage({ t: 'pronto' }); }
+  if (m.t === 'prepara') { sol = m.sol; const dem = await prepara(); postMessage({ t: 'base', dem }); for (let f = 0; f < 6; f++) for (let L = 0; L < 4; L++) for (let i = 0; i < 2 ** L; i++) for (let j = 0; j < 2 ** L; j++) grade(f, L, i, j); postMessage({ t: 'pronto' }); }
+  if (m.t === 'regiao') { let C = []; try { C = await buscaRegiao(m.lat, m.lon); } catch (e) { console.warn(e); /* sem rede: segue com o mapa grosso */ } poeRegiao(C); for (const [k, g] of guarda) if (g.L > 4) guarda.delete(k); perto.length = 0; postMessage({ t: 'regiao', n: m.n, C }); }
   if (m.t === 'sol') { sol = m.sol; for (const g of guarda.values()) g.S = null; perto.length = 0; }
   if (m.t === 'malha') { const r = malha(m.f, m.L, m.i, m.j); postMessage({ t: 'malha', k: chave(m.f, m.L, m.i, m.j), v: m.v, ...r }, [r.pos.buffer, r.nor.buffer, r.nop.buffer, r.ext.buffer]); }
 };

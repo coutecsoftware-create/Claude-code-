@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { R, NIV, Q, MALHA, FACES, direcaoDe, faceDe, lado, chave, ponto } from './esfera.js';
 import { alturas } from './terreno.js';
-import { matChao } from './visual.js';
+import { matChao, preparaPedaco } from './visual.js';
 const V = Q + 1, I = []; for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { const a = y * V + x; I.push(a, a + 1, a + V + 1, a, a + V + 1, a + V); }
 { const s = V * V, tira = (b, f, inv) => { for (let k = 0; k < Q; k++) { const a = f(k), c = f(k + 1), d = b + k, e = b + k + 1; inv ? I.push(a, d, e, a, e, c) : I.push(a, e, d, a, c, e); } }; tira(s, k => k, true); tira(s + V, k => k * V + Q, true); tira(s + 2 * V, k => Q * V + k, false); tira(s + 3 * V, k => k * V, false); }
 const indice = new T.BufferAttribute(new Uint16Array(I), 1), v3 = new T.Vector3();
@@ -11,7 +11,7 @@ export class Chao {
   no(f, L, i, j) { const k = chave(f, L, i, j); let n = this.nos.get(k); if (!n) { const d = direcaoDe(f, (i + .5) / 2 ** L, (j + .5) / 2 ** L); n = { k, f, L, i, j, w: lado(L), d, c: new T.Vector3(...d).multiplyScalar(R), m: null, pede: false, v: -1, t: 0, filhos: null }; this.nos.set(k, n); } return n; }
   recebe(m) { this.voando--; const n = this.nos.get(m.k); if (!n) return; n.pede = false; const g = new T.BufferGeometry(); g.setIndex(indice); g.setAttribute('position', new T.BufferAttribute(m.pos, 3)); g.setAttribute('nor', new T.BufferAttribute(m.nor, 4, true)); g.setAttribute('nop', new T.BufferAttribute(m.nop, 4, true)); g.setAttribute('ext', new T.BufferAttribute(m.ext, 2)); g.boundingSphere = new T.Sphere(new T.Vector3(), m.raio);
     if (n.m) { n.m.geometry.dispose(); if (n.m.parent) this.cena.remove(n.m); } const a = new T.Mesh(g, matChao); a.position.set(...m.C); a.matrixAutoUpdate = false; a.updateMatrix(); a.updateMatrixWorld(true); a.matrixWorldAutoUpdate = false; n.c.copy(a.position); n.raio = m.raio; n.v = m.v; n.m = a;
-    const F = FACES[n.f], p = (e, q) => { const s = m.C[0] * e[0] + m.C[1] * e[1] + m.C[2] * e[2]; return ((s % q) + q) % q; }; a.onBeforeRender = (r, s, cam) => { const u = matChao.uniforms; u.orig.value.set(p(F.u, 32), p(F.v, 32), p(F.u, 32768), p(F.v, 32768)); u.eu.value.set(...F.u); u.ev.value.set(...F.v); u.centro.value.copy(a.position); u.troca.value.set(1.55 * this.K * n.w, 1.95 * this.K * n.w); matChao.uniformsNeedUpdate = true; }; }
+    const F = FACES[n.f]; a.onBeforeRender = () => preparaPedaco(F, m.C, n.w, this.K); }
   pede(n, d) { if (!n.pede) this.fila.push([n.m && n.sujo > n.v ? -1 : d / n.w + n.L * .001, n]); }
   // cam: posição da câmera em metros a partir do centro da Lua
   atualiza(cam, chaoCam) {
@@ -23,6 +23,8 @@ export class Chao {
     while (this.voando < 4 && this.fila.length) { const n = this.fila.shift()[1]; n.pede = true; this.voando++; this.obra.postMessage({ t: 'malha', f: n.f, L: n.L, i: n.i, j: n.j, v: Math.max(this.versao, n.sujo || 0) }); }
     if (this.rodada % 120 === 0) for (const n of this.nos.values()) if (n.L > 1 && n.t < this.rodada - 500 && !n.pede) { if (n.m) n.m.geometry.dispose(); this.nos.delete(n.k); const p = this.nos.get(chave(n.f, n.L - 1, n.i >> 1, n.j >> 1)); if (p) p.filhos = null; }
   }
+  /* chegou relevo mais fino: os pedaços pequenos saem e são refeitos */
+  limpaFinos() { for (const n of [...this.nos.values()]) if (n.L > 4) { if (n.m) n.m.geometry.dispose(); this.nos.delete(n.k); } for (const n of this.nos.values()) if (n.L === 4) { n.filhos = null; n.sujo = this.conta + .5; } this.memo.clear(); }
   refazTudo() { this.versao = ++this.conta; } conta = 0;
   vertice(f, i, j) { const k = ponto(f, i, j); let h = this.memo.get(k); if (h === undefined) { h = alturas(direcaoDe(f, i / MALHA, j / MALHA), 1, lado(NIV) / Q)[0]; if (this.memo.size > 60000) this.memo.clear(); this.memo.set(k, h); } return h; }
   // Altura exata da malha mais fina, a mesma que aparece na tela

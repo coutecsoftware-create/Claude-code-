@@ -1,6 +1,5 @@
 // Luz, solo, céu e materiais. Tudo é calculado no espaço da câmera, porque números do tamanho da Lua não cabem na precisão da placa de vídeo.
 import * as T from 'three';
-import { acaso } from './esfera.js';
 export const U = { sol: { value: new T.Vector3(1, 0, 0) }, solV: { value: new T.Vector3() }, cimaV: { value: new T.Vector3() }, msv: { value: new T.Matrix4() }, mapaS: { value: null }, temS: { value: 0 }, expo: { value: 1 }, tempo: { value: 0 }, foto: { value: null }, solo: { value: null }, terra: { value: null }, farolP: { value: new T.Vector3() }, farolD: { value: new T.Vector3(0, 0, -1) }, farol: { value: 0 }, alcance: { value: 30 } };
 const LUZ = `
 uniform vec3 solV,cimaV,farolP,farolD;uniform mat4 msv;uniform highp sampler2D mapaS;uniform float temS,expo,farol,alcance;
@@ -12,17 +11,31 @@ vec4 fim(vec3 c,float a){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(c
 `;
 const mat = (vs, fs, o = {}) => new T.ShaderMaterial({ uniforms: { ...U, ...(o.u || {}) }, vertexShader: vs, fragmentShader: 'precision highp float;' + fs, ...Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'u')) });
 
+// Solo: foto real + cor real dos minerais + sete escalas da mesma textura, cada uma girada de um jeito e com tamanhos que não se encaixam, para não repetir.
+export const CAM = Array.from({ length: 7 }, (_, k) => { const a = k * 1.13 + .2; return { t: 3.2 * 3.7 ** k, c: Math.cos(a), s: Math.sin(a) }; }); const F3 = v => v.toFixed(6);
 export const matChao = mat(`
-uniform vec3 centro,eu,ev;uniform vec4 orig;uniform vec2 troca;attribute vec4 nor,nop;attribute vec2 ext;varying vec3 vV,vN,vD,vU,vW;varying vec4 vT;varying vec2 vS;
-void main(){float k=smoothstep(troca.x,troca.y,length((modelViewMatrix*vec4(position,1.)).xyz));vec3 g=centro+position,p=position+normalize(g)*ext.x*k;vec4 m=modelViewMatrix*vec4(p,1.);vV=m.xyz;vec4 q=mix(nor,nop,k);mat3 w=mat3(viewMatrix);vN=w*q.xyz;vU=w*eu;vW=w*ev;vS=vec2(q.w,ext.y);vD=g/1737400.;vec2 l=vec2(dot(position,eu),dot(position,ev));vT=vec4(orig.xy+l,orig.zw+l);gl_Position=projectionMatrix*m;}`, LUZ + `
-uniform sampler2D foto,solo;uniform vec4 pulso;varying vec3 vV,vN,vD,vU,vW;varying vec4 vT;varying vec2 vS;
-vec4 camada(float k){float t=2.*pow(4.,k);vec2 p=k<2.5?vT.xy:vT.zw;bool z=mod(k,2.)>.5;if(z)p=vec2(p.y,-p.x);vec4 s=texture(solo,p/t);vec2 d=(s.rg-.5)*4.;if(z)d=vec2(-d.y,d.x);return vec4(d,s.ba);}
-void main(){vec3 n=normalize(vN),d=normalize(vD);float l=length(vV);
-vec2 a=vec2(atan(-d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);float a2=fract(a.x+.5)-.5;vec2 b=vec2(fwidth(a.x)<=fwidth(a2)+1e-6?a.x:a2,a.y);float f=texture(foto,b).r;
-float e=clamp(log2(max(l*.30,2.)*.5)*.5,0.,6.),k=floor(e),r=e-k;vec4 s=mix(camada(k),camada(min(k+1.,6.)),smoothstep(.15,.85,r));if(l<16.)s=mix(s,(s+camada(0.))*vec4(.8,.8,.5,.5),1.-smoothstep(5.,16.,l));float longe=1.-smoothstep(3e4,1.6e5,l);
-vec3 tu=normalize(vU-n*dot(n,vU)),tv=normalize(vW-n*dot(n,vW));vec3 m=normalize(n-(tu*s.x+tv*s.y)*.85*longe);
-float g=pow(f,2.1)*.46;g*=1.+vS.y*.45;g*=mix(1.,.72+s.w*.56,longe);vec3 c=g*mix(vec3(1.05,1.,.93),vec3(1.,1.,1.),smoothstep(.1,.35,g));
-float z=smoothstep(.0,1.,vS.x);if(l<60.)z*=sombraPerto(vV,n);c=luzSolo(c,m,vV,z*smoothstep(-.06,.05,dot(n,solV)));if(pulso.w>0.){float q=distance(vV,pulso.xyz)-pulso.w;c+=vec3(.25,.75,1.)*(smoothstep(-9.,0.,q)*step(q,0.)*.35+smoothstep(.7,0.,abs(q))*1.3)*smoothstep(330.,150.,pulso.w);}gl_FragColor=fim(c,1.);}`, { u: { pulso: { value: new T.Vector4() }, centro: { value: new T.Vector3() }, eu: { value: new T.Vector3() }, ev: { value: new T.Vector3() }, orig: { value: new T.Vector4() }, troca: { value: new T.Vector2(1, 2) } } });
+uniform vec3 centro,eu,ev;uniform vec2 troca;uniform vec4 lon0,sR,vR;uniform vec2 sC,vC2;attribute vec4 nor,nop;attribute vec2 ext;varying vec3 vV,vN,vD,vU,vW;varying vec2 vL,vG,vS1,vS2;varying vec2 vS;
+void main(){float k=smoothstep(troca.x,troca.y,length((modelViewMatrix*vec4(position,1.)).xyz));vec3 g=centro+position,p=position+normalize(g)*ext.x*k;vec4 m=modelViewMatrix*vec4(p,1.);vV=m.xyz;vec4 q=mix(nor,nop,k);mat3 w=mat3(viewMatrix);vN=w*q.xyz;vU=w*eu;vW=w*ev;vS=vec2(q.w,ext.y);vD=g/1737400.;vL=vec2(dot(position,eu),dot(position,ev));
+vec3 d=normalize(g);float dl=atan(dot(d.xz,lon0.zw),dot(d.xz,lon0.xy)),la=asin(clamp(d.y,-1.,1.));vG=vec2(sC.x+dl*.15915494,la*.31830989+.5);vS1=vec2((sR.x+dl)*sR.z,(la-sR.y)*sR.w)+.5;vS2=vec2((vR.x+dl)*vR.z,(la-vR.y)*vR.w)+.5;gl_Position=projectionMatrix*m;}`, LUZ + `
+uniform sampler2D foto,solo,tom,fotoS,fotoV;uniform vec4 pulso;uniform vec2 off[7];uniform float junto,temFS,temFV,leve;varying vec3 vV,vN,vD,vU,vW;varying vec2 vL,vG,vS1,vS2;varying vec2 vS;
+const vec4 G[7]=vec4[7](${CAM.map(c => `vec4(${F3(c.c)},${F3(c.s)},${F3(1 / c.t)},0.)`).join()});
+vec3 camada(int k){vec4 g=G[k];vec2 p=vec2(vL.x*g.x+vL.y*g.y,vL.y*g.x-vL.x*g.y)*g.z+off[k];vec3 s=texture(solo,p).rgb;vec2 d=(s.rg-.5)*4.;return vec3(d.x*g.x-d.y*g.y,d.x*g.y+d.y*g.x,s.b);}
+float borda(vec2 u){vec2 b=min(u,1.-u);return smoothstep(0.,.08,min(b.x,b.y));}
+void main(){vec3 n=normalize(vN);float l=length(vV),f;vec3 co;vec2 b=vG;
+if(junto<.5){vec3 d=normalize(vD);vec2 a=vec2(atan(-d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);float a2=fract(a.x+.5)-.5;b=vec2(fwidth(a.x)<=fwidth(a2)+1e-6?a.x:a2,a.y);}
+f=texture(foto,b).r;co=mix(vec3(1.),texture(tom,b).rgb*2.,.42);if(temFS>.5){float q=borda(vS1);if(q>0.)f=mix(f,textureLod(fotoS,vS1,clamp(log2(max(l,1.)*.00002),0.,6.)).r,q);}if(temFV>.5){float q=borda(vS2);if(q>0.)f=mix(f,textureLod(fotoV,vS2,clamp(log2(max(l,1.)*.0006),0.,8.)).r,q);}
+float e=clamp(log2(max(l*.75,3.2)*.3125)*.52979,0.,6.),k=floor(e),w=smoothstep(.12,.88,e-k);int i=int(k);vec3 s=camada(i);if(leve<.5||l>25.){if(w>.01&&i<6)s=mix(s,camada(i+1),w);if(l<34.&&leve<.5){vec3 g=camada(3);float h=1.-smoothstep(18.,34.,l);s.xy+=g.xy*.5*h;s.z+=(g.z-.5)*.8*h;}}float longe=1.-smoothstep(3e4,1.6e5,l);
+vec3 tu=normalize(vU-n*dot(n,vU)),tv=normalize(vW-n*dot(n,vW));vec3 m=normalize(n-(tu*s.x+tv*s.y)*.8*longe);
+float g=pow(f,2.1)*.43;g=g/(.88+g*1.5);g*=1.+vS.y*.5;float t=(s.z-.5)*longe;g*=1.+t*1.05;vec3 c=g*co*mix(vec3(1.09,1.,.88),vec3(1.04,1.,.93),smoothstep(.05,.24,g))*(1.+t*vec3(.10,.0,-.16));
+float z=smoothstep(.0,1.,vS.x);if(l<60.)z*=sombraPerto(vV,n);c=luzSolo(c,m,vV,z*smoothstep(-.06,.05,dot(n,solV)));if(pulso.w>0.){float q=distance(vV,pulso.xyz)-pulso.w;c+=vec3(.25,.75,1.)*(smoothstep(-9.,0.,q)*step(q,0.)*.35+smoothstep(.7,0.,abs(q))*1.3)*smoothstep(330.,150.,pulso.w);}gl_FragColor=fim(c,1.);}`, { u: { pulso: { value: new T.Vector4() }, centro: { value: new T.Vector3() }, eu: { value: new T.Vector3() }, ev: { value: new T.Vector3() }, troca: { value: new T.Vector2(1, 2) }, off: { value: CAM.map(() => new T.Vector2()) }, lon0: { value: new T.Vector4() }, sC: { value: new T.Vector2() }, sR: { value: new T.Vector4() }, vR: { value: new T.Vector4() }, junto: { value: 0 }, temFS: { value: 0 }, temFV: { value: 0 }, leve: { value: 0 }, tom: { value: null }, fotoS: { value: null }, fotoV: { value: null } } });
+// Cada pedaço do chão diz onde está, com contas em precisão dupla feitas aqui
+export const LUGAR = { S: null, V: null }; // recortes: { lon, lat, gx, gy } em graus (centro e largura)
+export function preparaPedaco(F, C, larg, K) {
+  const u = matChao.uniforms, a = C[0] * F.u[0] + C[1] * F.u[1] + C[2] * F.u[2], b = C[0] * F.v[0] + C[1] * F.v[1] + C[2] * F.v[2], pi = Math.PI / 180; CAM.forEach((c, k) => { const x = (a * c.c + b * c.s) / c.t, y = (b * c.c - a * c.s) / c.t; u.off.value[k].set(x - Math.floor(x), y - Math.floor(y)); });
+  const lo = Math.atan2(-C[2], C[0]), h = Math.hypot(C[0], C[2]) || 1; u.lon0.value.set(C[0] / h, C[2] / h, -Math.sin(lo), -Math.cos(lo)); u.sC.value.x = lo / 2 / Math.PI + .5; u.junto.value = larg < 9e4 && h > 3e5 ? 1 : 0;
+  for (const [q, r, t] of [[LUGAR.S, u.sR, u.temFS], [LUGAR.V, u.vR, u.temFV]]) { t.value = q && larg < 9e4 ? 1 : 0; if (q) { let d = lo - q.lon * pi; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) > .1) t.value = 0; r.value.set(d, q.lat * pi, 1 / (q.gx * pi), 1 / (q.gy * pi)); } }
+  u.eu.value.set(...F.u); u.ev.value.set(...F.v); u.centro.value.set(...C); u.troca.value.set(1.55 * K * larg, 1.95 * K * larg); matChao.uniformsNeedUpdate = true;
+}
 
 const VP = `varying vec3 vV,vN;varying vec4 vC;attribute vec4 cor;void main(){vec4 p=vec4(position,1.);vec3 n=normal;
 #ifdef USE_INSTANCING
@@ -64,14 +77,4 @@ float s=dot(d,sol),z=acos(clamp(s,-1.,1.));c+=vec3(1.,.97,.92)*(smoothstep(.0062
 float R=.030;vec3 E=vec3(1.,0.,0.);float t=dot(d,E);if(t>cos(R*1.3)){vec2 p=vec2(-d.z,d.y)/sin(R);float r2=dot(p,p);vec3 L=vec3(-sol.z,sol.y,-sol.x);if(r2<1.){vec3 n=vec3(p,sqrt(1.-r2));float lo=atan(n.x,n.z)+tempo*.004-.9,la=asin(n.y);vec3 k=pow(texture2D(terra,vec2(fract(lo*.15915+.5),la*.31831+.5)).rgb,vec3(2.2));vec3 g=vec3(cos(la)*sin(lo),n.y,cos(la)*cos(lo));float nu=smoothstep(.46,.72,no(g*3.+no(g*6.)*1.4)*.62+no(g*13.)*.3);k=mix(k*1.3+vec3(.0,.004,.02),vec3(.85),nu*.9);float a=max(dot(n,L),0.);c=k*(a*2.2+.004)+vec3(.25,.5,1.)*pow(1.-n.z,2.5)*a*1.4;}else c+=vec3(.25,.5,1.)*exp(-(sqrt(r2)-1.)*16.)*max(dot(normalize(vec3(p,.25)),L),0.)*.8;}
 c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545)),1.);}`, { depthWrite: false, u: { invP: { value: new T.Matrix4() }, rot: { value: new T.Matrix3() }, brilho: { value: 1 } } });
 
-// Solo em ladrilho: crateras de todos os tamanhos, grãos e pedrinhas. rg = inclinação, b = altura, a = tom.
-export function ladrilho(aniso = 4, S = 512) {
-  const Hh = new Float32Array(S * S), tom = new Float32Array(S * S), r = k => acaso(k, 7, 3, 1); let k = 1; const M = S - 1;
-  const no = (per, sd) => (x, y) => { const X = x / S * per, Y = y / S * per, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, g = (a, b) => acaso((a + per) % per, (b + per) % per, sd, 5), f = t => t * t * (3 - 2 * t), U = f(u), V = f(v); return (g(i, j) * (1 - U) + g(i + 1, j) * U) * (1 - V) + (g(i, j + 1) * (1 - U) + g(i + 1, j + 1) * U) * V - .5; };
-  for (const [p, a] of [[4, .9], [9, .55], [19, .35], [40, .24], [85, .17], [170, .11], [330, .06]]) { const f = no(p, p); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const v = f(x, y); Hh[y * S + x] += v * a * 3.1; tom[y * S + x] += v * a * .32; } }
-  for (let q = 0; q < 900; q++) { const R = Math.min(46, 2.6 / Math.pow(1 - r(k++) * .996, .52)), X = r(k++) * S, Y = r(k++) * S, g = .15 + .85 * r(k++) ** 2, w = Math.ceil(R * 1.9); for (let y = -w; y <= w; y++) for (let x = -w; x <= w; x++) { const d = Math.hypot(x, y) / R; if (d > 1.9) continue; const o = ((Y + y | 0) & M) * S + ((X + x | 0) & M), b = R * .10 * g, f = R * .30 * g; Hh[o] += d < 1 ? -f + (f + b) * d ** 2.2 : b * (1 / d ** 3 - .146) / .854; } }
-  for (let q = 0; q < 1500; q++) { const R = .8 + 2.2 * r(k++) ** 5, X = r(k++) * S, Y = r(k++) * S, t = r(k++) * .5 - .1, w = Math.ceil(R); for (let y = -w; y <= w; y++) for (let x = -w; x <= w; x++) { const d = (x * x + y * y) / R / R; if (d < 1) { const o = ((Y + y | 0) & M) * S + ((X + x | 0) & M); Hh[o] += Math.sqrt(1 - d) * R * .7; tom[o] += t; } } }
-  const D = new Uint8Array(S * S * 4), c = v => Math.max(0, Math.min(255, v * 255)); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = y * S + x, i = o * 4; D[i] = c(.5 + (Hh[y * S + (x + 1 & M)] - Hh[y * S + (x - 1 & M)]) / 2 / 4); D[i + 1] = c(.5 + (Hh[(y + 1 & M) * S + x] - Hh[(y - 1 & M) * S + x]) / 2 / 4); D[i + 2] = c(.5 + Hh[o] * .04); D[i + 3] = c(.5 + tom[o]); }
-  const t = new T.DataTexture(D, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
-}
-export async function imagem(url, max, cinza) { const i = new Image(); i.src = url; await i.decode(); let f = i; if (i.width > max) { f = document.createElement('canvas'); f.width = max; f.height = max / 2; f.getContext('2d').drawImage(i, 0, 0, max, max / 2); } const t = new T.Texture(f); if (cinza) { t.format = T.RedFormat; t.internalFormat = 'R8'; } t.wrapS = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
+export async function imagem(url, max, cinza, rep) { const i = new Image(); i.src = url; await i.decode(); let f = i; if (i.width > max) { f = document.createElement('canvas'); f.width = max; f.height = i.height * max / i.width; f.getContext('2d').drawImage(i, 0, 0, max, f.height); } const t = new T.Texture(f); if (cinza) { t.format = T.RedFormat; t.internalFormat = 'R8'; } t.wrapS = T.RepeatWrapping; if (rep) t.wrapT = T.RepeatWrapping; if (rep) t.anisotropy = rep; t.flipY = !rep; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
