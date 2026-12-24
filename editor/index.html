@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Esquadro</title>
+<meta name="claude:search" content="Editor de modelagem 3D no navegador, em português, para toque e mouse, inspirado no Blender. A pessoa cria formas, edita pontos, arestas e faces (extrudar, chanfrar, cortar), empilha modificadores, esculpe, pinta, anima por quadros e exporta GLB, STL, imagem e vídeo. Painéis verde-petróleo com destaque amarelo; abre com um foguete de exemplo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+</head><body>
+<header id="topo">
+  <button id="menu" aria-haspopup="true"><b>Esquadro</b><span id="nomeProj"></span></button>
+  <div id="modos" class="seg" role="group" aria-label="Modo"></div>
+  <div class="par"><button id="desfazer" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="refazer" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button><button id="abrePainel" aria-label="Painel de propriedades" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6" /></svg></button></div>
+</header>
+<main id="palco"><canvas id="tela" aria-label="Cena 3D"></canvas>
+  <p id="carregando">Abrindo a bancada…</p>
+  <div id="lado" role="group" aria-label="Transformar"></div>
+  <div id="info" aria-live="polite"></div>
+  <div id="ajuste" hidden></div>
+  <div id="aviso" role="status"></div>
+</main>
+<aside id="painel" aria-label="Propriedades"><nav id="abas"></nav><div id="conteudo"></div></aside>
+<section id="tempo" hidden></section>
+<footer id="barra" aria-label="Ferramentas"></footer>
+<dialog id="dialogo"></dialog><input id="arquivo" type="file" accept=".glb,.gltf,.stl,.json" hidden>
+<script type="module" src="app.js"></script>
+</body></html>
