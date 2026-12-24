@@ -46,3 +46,5 @@ aside{position:absolute;right:var(--d);top:var(--c);bottom:var(--p);width:min(40
 aside h3{font-size:17px;font-weight:800}#opc button{font-size:14px;padding:6px 14px}#agoraFps:empty,.dedo .teclado{display:none}.teclado{font-size:14px;color:#cfc5cb}
 @media(prefers-reduced-motion:reduce){#aviso{transition:none}}
 #orbita #credito{position:fixed;right:var(--d);bottom:var(--p);font-size:13px;color:#a79ea2;max-width:none}
+#falaN{position:absolute;left:0;top:0;max-width:260px;background:#fff3dc;color:var(--t);border:3px solid var(--t);border-radius:18px;padding:5px 14px 7px;font-weight:700;font-size:16px;line-height:1.2;pointer-events:none;z-index:3}#falaN b{display:block;font-size:13px;color:#a8430c}
+#orbita{gap:6px}#orbita h1{margin-bottom:0}#orbita .linha{gap:6px}#orbita .linha button{padding:8px 13px;font-size:15px}#orbita .linha .forte{padding:8px 18px;font-size:17px}#orbita label{margin-top:2px}#orbita #credito{max-width:min(48%,40em);text-align:right}

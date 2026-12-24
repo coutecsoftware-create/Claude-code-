@@ -1,6 +1,6 @@
 // node teste.mjs — confere o relevo: emendas, repetição, tamanho real, crateras fundas e locais de pouso planos.
 import { R, MALHA, direcaoDe, faceDe, acaso } from './esfera.js';
-import { prepara, mapaEm, alturas, SITIOS, buscaRegiao, poeRegiao } from './terreno.js';
+import { prepara, mapaEm, alturas, SITIOS, CIDADE, buscaRegiao, poeRegiao } from './terreno.js';
 import { FORMAS, direcao, latlon, lugar } from './lugares.js';
 let ruim = 0; const ok = (n, v, x = '') => { if (!v) ruim++; console.log(v ? 'ok   ' : 'FALHA', n, x); };
 await prepara(); const h = (d, cel = .65) => { const o = new Float32Array(1), t = new Float32Array(1); alturas(Float64Array.from(d), 1, cel, o, t); return o[0]; };
@@ -17,5 +17,6 @@ ok('7 pousos em chão plano', SITIOS.length === 7 && SITIOS.every(s => { let a =
     if (s.nome === 'Apollo 15') { let mn = 1e9; for (let t = 0; t < 300; t++) for (const km of [1.5, 1.8, 2.1, 2.4, 2.7]) mn = Math.min(mn, h(soma(s.d, km, t * .021), 20)); ok('o cânion Hadley está a menos de 3 km da Apollo 15', s.h - mn > 180, `${(s.h - mn) | 0} m de fundura`); }
     if (s.nome === 'Apollo 17') { const c = direcao(20.2168, 30.6249); let r = 0; for (let t = 0; t < 24; t++) r += h(soma(c, .055, t * .262)) / 24; ok('a cratera Shorty existe e é funda', r - h(c) > 9, `${(r - h(c)).toFixed(1)} m`); } }
   ok('sem degraus nas bordas das camadas', Math.max(...salto) < 2.6, 'maior ladeira ' + Math.max(...salto).toFixed(2)); poeRegiao([]); }
+{ poeRegiao(await buscaRegiao(CIDADE.lat, CIDADE.lon)); let a = 1e9, b = -1e9, l = 0, ant; for (let t = 0; t < 40; t++) for (const km of [0, .06, .13, .19, .24]) { const x = h(soma(CIDADE.d, km, t * .157)); a = Math.min(a, x); b = Math.max(b, x); } ok('a cidade fica em chão plano', b - a < .2, `${(b - a).toFixed(2)} m, a ${CIDADE.h | 0} m de altura`); for (let i = 0; i < 1500; i++) { const x = h(soma(CIDADE.d, .2 + i * .0004, .7), 1); if (i) l = Math.max(l, Math.abs(x - ant) / .4); ant = x; } ok('o terreno em volta da cidade desce sem degrau', l < 1, l.toFixed(2)); { let f = 1e9; for (let t = 0; t < 60; t++) f = Math.min(f, h(direcao(-89.67, t * 6), 100)); ok('a cratera Shackleton é funda ali do lado', CIDADE.h - f > 1500, `${(CIDADE.h - f) | 0} m`); } poeRegiao([]); }
 { const t = (await import('node:fs')).readFileSync(new URL('./seculos.js', import.meta.url), 'utf8'), S = [...t.match(/SECULOS = \[(.*?)\]/)[1].matchAll(/'(.*?)'/g)].map(m => m[1]), O = [...t.matchAll(/\['(\w+)', '([^']+)', '([^']+)', '[^']+'\]/g)]; ok('objetos com século da lista', O.length === 24 && O.every(o => S.includes(o[3]) && t.includes(`  ${o[1]}: () =>`)), O.length); }
 console.log(ruim ? ruim + ' FALHAS' : 'tudo certo'); process.exitCode = ruim ? 1 : 0;

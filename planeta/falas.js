@@ -1,6 +1,8 @@
 // O que o astronauta diz. Frases curtas, sorteadas sem repetir a última.
 export const FALAS = {
   chegou: ['Pisei! E dessa vez no século certo.', 'Que silêncio bom.', 'Um pequeno passo, um pulo enorme.'],
+  mirante: ['Olha ela lá! Pequenininha.', 'Oi, Terra! Já volto.'],
+  cidade: ['Uma cidade inteira na Lua!', 'Luápolis! Cheguei!'],
   achou: ['Opa! Isso não é daqui.', 'Tem coisa velha por perto.', 'Meu relógio enlouqueceu!'],
   nada: ['Aqui só tem poeira.', 'Nada. Só pedra e mais pedra.'],
   toca: ['Quase no tempo certo!', 'Isso! Segura aí!', 'Tá voltando pro presente!'],

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Século Errado na Lua</title>
-<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular deitado e computador. Um astronauta branco de contorno grosso anda numa Lua em tamanho real, com relevo e cor medidos por sondas. Ele acha 24 objetos de outros séculos, acerta o ponteiro de um relógio para trazer cada um e escolhe o século certo para abrir o portal. Cada um dos 7 pousos reais tem missão própria, como golfe, espelho para a Terra e solo laranja, e uma corrida de jipe com rampas.">
+<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular deitado e computador. Um astronauta branco de contorno grosso anda numa Lua em tamanho real, com relevo medido por sondas. Perto do polo sul fica Luápolis, cidade com domo, praça, lojas, estufas, mina de gelo, trem, museu e moradores que pedem ajuda. Ele acha 24 objetos de outros séculos e abre o portal do século certo. Cada um dos 7 pousos reais tem missão própria, como golfe e espelho para a Terra, e uma corrida de jipe com rampas.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}</script>
@@ -14,7 +14,7 @@
   <h1>Século Errado na Lua</h1>
   <h2 id="local">Escolha onde pousar</h2><p id="coord"></p>
   <p id="sub">Toque na Lua ou em um dos pousos reais.</p>
-  <div class="linha"><button id="pousar" class="forte" type="button">Pousar aqui</button><button id="continuar" type="button" hidden>Continuar de onde parei</button></div>
+  <div class="linha"><button id="pousar" class="forte" type="button">Pousar aqui</button><button id="irCidade" type="button">Ir para Luápolis</button><button id="continuar" type="button" hidden>Continuar de onde parei</button></div>
   <label for="hora">Posição do Sol</label><input id="hora" type="range" min="0" max="359" step="1">
   <p id="credito">Mapas da Lua: NASA, USGS e DLR. Astronauta baseado no motor de personagens de github.com/paullabs</p>
 </section>
@@ -31,12 +31,12 @@
   <div id="forca" hidden aria-hidden="true"><i id="forcaP"></i></div>
   <b id="conta3" aria-live="assertive"></b>
 </section>
-<aside id="painel" hidden aria-label="Álbum"><header><h2>Álbum dos séculos</h2><button id="fechar" type="button" aria-label="Fechar">✕</button></header><p><b id="total"></b><br><span id="pousos"></span></p><button id="orbitar" type="button">Decolar e pousar em outro lugar</button><div class="linha" id="opc"><button id="oMusica" type="button"></button><button id="oGraf" type="button"></button><button id="oFps" type="button"></button></div><p id="agoraFps"></p><p class="teclado">Teclas: WASD, Shift, Espaço, F (pulso), E (agir), J (jipe), I (álbum), L (farol)</p><h3>Missões dos pousos reais</h3><div id="feitos" class="cartas"></div><h3>Objetos de outros séculos</h3><div id="cartas" class="cartas"></div></aside>
+<aside id="painel" hidden aria-label="Álbum"><header><h2>Álbum dos séculos</h2><button id="fechar" type="button" aria-label="Fechar">✕</button></header><p><b id="total"></b><br><span id="pousos"></span></p><button id="orbitar" type="button">Decolar e pousar em outro lugar</button><div class="linha" id="opc"><button id="oMusica" type="button"></button><button id="oGraf" type="button"></button><button id="oFps" type="button"></button></div><p id="agoraFps"></p><p class="teclado">Teclas: WASD, Shift, Espaço, F (pulso), E (agir), J (jipe), I (álbum), L (farol)</p><h3>Missões dos pousos reais</h3><div id="feitos" class="cartas"></div><h3>Vizinhos de Luápolis</h3><div id="vizinhos" class="cartas"></div><h3>Objetos de outros séculos</h3><div id="cartas" class="cartas"></div></aside>
 <aside id="quiz" hidden aria-label="Escolher o século"><h2 id="qNome"></h2><p id="qTxt" role="status"></p><div id="opcoes"></div></aside>
 <aside id="ficha" hidden aria-label="Local histórico"><header><h2 id="fNome"></h2><span id="fAno"></span><button id="fFechar" type="button" aria-label="Fechar">✕</button></header><p id="fHist"></p><p id="fTot"></p></aside>
 <button id="pula" type="button" hidden></button>
 <button id="som" type="button" aria-pressed="true">Som</button>
-<div id="fala" hidden></div><span id="fps" hidden></span>
+<div id="fala" hidden></div><div id="falaN" hidden></div><span id="fps" hidden></span>
 <div id="aviso" role="status"></div><div id="escuro"></div>
 </div>
 <script type="module" src="jogo.js"></script>

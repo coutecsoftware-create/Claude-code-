@@ -11,13 +11,13 @@ export class Chao {
   no(f, L, i, j) { const k = chave(f, L, i, j); let n = this.nos.get(k); if (!n) { const d = direcaoDe(f, (i + .5) / 2 ** L, (j + .5) / 2 ** L); n = { k, f, L, i, j, w: lado(L), d, c: new T.Vector3(...d).multiplyScalar(R), m: null, pede: false, v: -1, t: 0, filhos: null }; this.nos.set(k, n); } return n; }
   recebe(m) { this.voando--; const n = this.nos.get(m.k); if (!n) return; n.pede = false; const g = new T.BufferGeometry(); g.setIndex(indice); g.setAttribute('position', new T.BufferAttribute(m.pos, 3)); g.setAttribute('nor', new T.BufferAttribute(m.nor, 4, true)); g.setAttribute('nop', new T.BufferAttribute(m.nop, 4, true)); g.setAttribute('ext', new T.BufferAttribute(m.ext, 2)); g.boundingSphere = new T.Sphere(new T.Vector3(), m.raio);
     if (n.m) { n.m.geometry.dispose(); if (n.m.parent) this.cena.remove(n.m); } const a = new T.Mesh(g, matChao); a.position.set(...m.C); a.matrixAutoUpdate = false; a.updateMatrix(); a.updateMatrixWorld(true); a.matrixWorldAutoUpdate = a.frustumCulled = false; n.c.copy(a.position); n.raio = m.raio; n.v = m.v; n.m = a;
-    const F = FACES[n.f]; a.onBeforeRender = () => preparaPedaco(F, m.C, n.w, this.K); }
+    a.onBeforeRender = () => preparaPedaco(m.C, n.w, this.K); }
   pede(n, d) { if (!n.pede) this.fila.push([n.m && n.sujo > n.v ? -1 : d / n.w + n.L * .001, n]); }
   // cam: posição da câmera em metros a partir do centro da Lua
   atualiza(cam, chaoCam) {
     this.rodada++; this.fila = []; this.mostra = []; const r = cam.length(), rm = R + Math.min(chaoCam, 0) - 600, hor = Math.sqrt(Math.max(0, r * r - rm * rm)) + Math.sqrt((R + 9000) ** 2 - rm * rm);
     const visita = n => { n.t = this.rodada; const d = Math.max(0, cam.distanceTo(n.c) - n.w * .72); if (d > hor) return true; if (!n.m) { this.pede(n, d); return false; } if (n.v < Math.max(this.versao, n.sujo || 0)) this.pede(n, d);
-      if (n.L < NIV && d < this.K * n.w) { n.filhos ||= [0, 1, 2, 3].map(q => this.no(n.f, n.L + 1, n.i * 2 + (q & 1), n.j * 2 + (q >> 1))); let ok = true; for (const x of n.filhos) { x.t = this.rodada; if (!x.m && Math.max(0, cam.distanceTo(x.c) - x.w * .72) < hor) { ok = false; this.pede(x, d); } } if (ok) { for (const x of n.filhos) visita(x); return true; } }
+      if (n.L < (this.max || NIV) && d < this.K * n.w) { n.filhos ||= [0, 1, 2, 3].map(q => this.no(n.f, n.L + 1, n.i * 2 + (q & 1), n.j * 2 + (q >> 1))); let ok = true; for (const x of n.filhos) { x.t = this.rodada; if (!x.m && Math.max(0, cam.distanceTo(x.c) - x.w * .72) < hor) { ok = false; this.pede(x, d); } } if (ok) { for (const x of n.filhos) visita(x); return true; } }
       this.mostra.push(n); return true; };
     for (const n of this.raiz) visita(n); const C = this.cena.children; C.length = 0; for (const n of this.mostra) { n.m.parent = this.cena; C.push(n.m); } /* só o que aparece fica na cena */ this.falta = this.fila.length; this.fila.sort((a, b) => a[0] - b[0]);
     while (this.voando < 4 && this.fila.length) { const n = this.fila.shift()[1]; n.pede = true; this.voando++; this.obra.postMessage({ t: 'malha', f: n.f, L: n.L, i: n.i, j: n.j, v: Math.max(this.versao, n.sujo || 0) }); }
