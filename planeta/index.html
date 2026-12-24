@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Século Errado na Lua</title>
-<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular deitado e computador, no estilo de Astroneer. A pessoa controla um astronauta branco de contorno grosso, de cabeça redonda e capacete de vidro, numa Lua em tamanho real com relevo e foto reais. Ela escolhe onde pousar vendo a Lua do espaço, anda na gravidade baixa, usa jato, cava o chão, coleta minérios, imprime postes de oxigênio, abrigo e jipe, e visita os locais das missões Apollo.">
+<meta name="claude:search" content="Jogo de exploração em 3D, em português, para celular deitado e computador. A pessoa controla um astronauta branco de contorno grosso numa Lua em tamanho real, com relevo e foto reais. Objetos de outros séculos, como uma caravela, uma biga romana e o 14-Bis, caíram na Lua: ela procura com um pulso, acerta o ponteiro de um relógio para trazer cada um e escolhe a que século ele pertence. Tem jato movido a luz do Sol, jipe e os 7 pousos reais para visitar.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}</script>
@@ -19,16 +19,18 @@
   <p id="credito">Astronauta baseado no motor de personagens de github.com/paullabs</p>
 </section>
 <section id="hud" hidden>
-  <div id="medidor"><div id="anelAr"><div id="anelJato"></div><b id="arN"></b></div><span>Oxigênio</span></div>
+  <div id="medidor"><div id="anel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/></svg></div><span id="luzT">Energia do Sol</span></div>
   <div id="topo"><b id="onde"></b><span id="pos"></span><p id="missao"></p></div>
-  <nav><button id="mochila" type="button">Mochila<em id="qtd"></em></button><button id="farol" type="button">Farol</button></nav>
+  <nav><button id="jipe" type="button" hidden>Chamar jipe</button><button id="album" type="button">Álbum<em id="qtd"></em></button></nav>
   <div id="manche" aria-hidden="true"><i id="pino"></i></div>
   <b id="velo" hidden></b>
   <button id="agir" type="button" hidden></button>
-  <div id="maos"><button id="modo" type="button">Cavar</button><button id="usar" type="button" data-modo="-1" aria-label="Usar a ferramenta"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="solo" d="M4 31h40"/><path class="seta" d="M24 8v17m-8-7 8 8 8-8"/><path class="base" d="M9 38h30"/></svg></button><button id="pular" type="button" aria-label="Pular. Segure no ar para usar o jato"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m11 25 13-13 13 13M11 37l13-13 13 13"/></svg></button></div>
-  <p id="teclas">WASD anda, Shift corre, Espaço pula e liga o jato, F ou clique usa a ferramenta, Q troca, E interage, I abre a mochila</p>
+  <div id="maos"><button id="pulsar" type="button" aria-label="Pulso: procurar objetos de outro século"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="4"/><path d="M15 33a13 13 0 0 1 0-18M33 15a13 13 0 0 1 0 18M8.500 39.500a22 22 0 0 1 0-31M39.500 8.500a22 22 0 0 1 0 31"/></svg></button><button id="pular" type="button" aria-label="Pular. Segure no ar para usar o jato"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m11 25 13-13 13 13M11 37l13-13 13 13"/></svg></button></div>
+  <div id="sintonia"><button id="dial" type="button" aria-label="Toque quando o ponteiro passar na faixa laranja"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fundo" cx="50" cy="50" r="46"/><circle class="pista" cx="50" cy="50" r="40"/><circle id="faixa" cx="50" cy="50" r="40"/><g id="ponteiro"><path d="M50 50V7"/><circle cx="50" cy="50" r="5"/></g></svg><b id="conta"></b></button><span>Toque quando o ponteiro passar na faixa</span></div>
+  <p id="teclas">WASD anda, Shift vai devagar, Espaço pula e liga o jato, F ou clique solta o pulso, E interage, J chama o jipe, I abre o álbum</p>
 </section>
-<aside id="painel" hidden aria-label="Mochila e impressora"><header><h2>Mochila</h2><span id="cheia"></span><button id="fechar" type="button" aria-label="Fechar">✕</button></header><div id="itens"></div><h2>Impressora</h2><p id="dicaImp"></p><div id="receitas"></div><div class="linha"><button id="orbitar" type="button" hidden>Decolar e pousar em outro lugar</button></div></aside>
+<aside id="painel" hidden aria-label="Álbum"><header><h2>Álbum dos séculos</h2><button id="fechar" type="button" aria-label="Fechar">✕</button></header><p><b id="total"></b><br><span id="pousos"></span></p><button id="orbitar" type="button">Decolar e pousar em outro lugar</button><div id="cartas"></div></aside>
+<aside id="quiz" hidden aria-label="Escolher o século"><h2 id="qNome"></h2><p id="qTxt" role="status"></p><div id="opcoes"></div></aside>
 <aside id="ficha" hidden aria-label="Local histórico"><header><h2 id="fNome"></h2><span id="fAno"></span><button id="fFechar" type="button" aria-label="Fechar">✕</button></header><p id="fHist"></p><p id="fTot"></p></aside>
 <button id="pula" type="button" hidden></button>
 <button id="som" type="button" aria-pressed="true">Som</button>

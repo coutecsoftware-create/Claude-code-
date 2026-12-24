@@ -1,17 +1,16 @@
 // Oficina: monta os pedaços do chão fora da tela, para o jogo não travar.
 import { R, NIV, Q, MALHA, FACES, direcaoDe, faceDe, lado, chave, ponto } from './esfera.js';
 import { prepara, alturas } from './terreno.js';
-const B = Q + 3, V = Q + 1, guarda = new Map(), cava = new Map(), tocados = new Set(); // cava: o que o jogador escavou ou aterrou
+const B = Q + 3, V = Q + 1, guarda = new Map();
 let sol = [1, 0, 0], tempo = 0;
 
 function grade(f, L, i, j) { // alturas de um pedaço, com uma fileira a mais em volta
   const k = chave(f, L, i, j); let g = guarda.get(k); if (g) { g.t = ++tempo; return g; }
   const D = new Float64Array(B * B * 3), n = 2 ** L, d = [0, 0, 0], tom = new Float32Array(B * B); for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) { direcaoDe(f, (i + (x - 1) / Q) / n, (j + (y - 1) / Q) / n, d); D.set(d, (y * B + x) * 3); }
-  g = { f, L, i, j, D, nat: alturas(D, B * B, lado(L) / Q, undefined, tom), tom, t: ++tempo }; g.h = g.nat; aplica(g); guarda.set(k, g);
+  g = { f, L, i, j, D, nat: alturas(D, B * B, lado(L) / Q, undefined, tom), tom, t: ++tempo }; g.h = g.nat; guarda.set(k, g);
   if (guarda.size > 1400) { const v = [...guarda].filter(([, x]) => x.L > 3).sort((a, b) => a[1].t - b[1].t); for (let q = 0; q < 400; q++) guarda.delete(v[q][0]); }
   return g;
 }
-function aplica(g) { if (g.L < 11 || !tocados.size) return; const e = 2 ** (NIV - g.L); let n = null; for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) { const v = cava.get(ponto(g.f, (g.i * Q + x - 1) * e, (g.j * Q + y - 1) * e)); if (v) { n ||= g.nat.slice(); n[y * B + x] += v; } } g.h = n || g.nat; g.N = null; }
 function normais(g) { if (g.N) return g.N; const N = new Float32Array(V * V * 3), { D, h } = g, p = (x, y, o) => { const i = y * B + x, r = R + h[i]; o[0] = D[i * 3] * r; o[1] = D[i * 3 + 1] * r; o[2] = D[i * 3 + 2] * r; }, a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], e = [0, 0, 0];
   for (let y = 0; y < V; y++) for (let x = 0; x < V; x++) { p(x + 2, y + 1, a); p(x, y + 1, b); p(x + 1, y + 2, c); p(x + 1, y, e); const ax = a[0] - b[0], ay = a[1] - b[1], az = a[2] - b[2], bx = c[0] - e[0], by = c[1] - e[1], bz = c[2] - e[2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.hypot(nx, ny, nz), o = (y * V + x) * 3; N[o] = nx / l; N[o + 1] = ny / l; N[o + 2] = nz / l; } return g.N = N; }
 // Sombra: um raio anda na direção do Sol, lendo alturas cada vez mais grossas.
@@ -31,8 +30,7 @@ function malha(f, L, i, j) {
   return { pos, nor, nop, ext, C, raio: Math.sqrt(raio) };
 }
 self.onmessage = async ({ data: m }) => {
-  if (m.t === 'prepara') { sol = m.sol; for (const [k, v] of m.cava) cava.set(k, v); if (cava.size) tocados.add(1); await prepara(); for (let f = 0; f < 6; f++) for (let L = 0; L < 4; L++) for (let i = 0; i < 2 ** L; i++) for (let j = 0; j < 2 ** L; j++) grade(f, L, i, j); postMessage({ t: 'pronto' }); }
+  if (m.t === 'prepara') { sol = m.sol; await prepara(); for (let f = 0; f < 6; f++) for (let L = 0; L < 4; L++) for (let i = 0; i < 2 ** L; i++) for (let j = 0; j < 2 ** L; j++) grade(f, L, i, j); postMessage({ t: 'pronto' }); }
   if (m.t === 'sol') { sol = m.sol; for (const g of guarda.values()) g.S = null; perto.length = 0; }
-  if (m.t === 'cava') { tocados.add(1); for (const [k, v] of m.l) cava.set(k, v); perto.length = 0; for (const g of guarda.values()) if (g.L >= 11 && g.f === m.f) { const e = Q * 2 ** (NIV - g.L); if (g.i * e <= m.i1 + e && (g.i + 1) * e >= m.i0 - e && g.j * e <= m.j1 + e && (g.j + 1) * e >= m.j0 - e) { aplica(g); g.S = null; } } }
   if (m.t === 'malha') { const r = malha(m.f, m.L, m.i, m.j); postMessage({ t: 'malha', k: chave(m.f, m.L, m.i, m.j), v: m.v, ...r }, [r.pos.buffer, r.nor.buffer, r.nop.buffer, r.ext.buffer]); }
 };
