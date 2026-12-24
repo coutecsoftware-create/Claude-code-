@@ -1,5 +1,6 @@
 // Gerador: roda fora da página, para o jogo não travar. Cria o mapa do planeta inteiro e depois as malhas dos pedaços perto de quem joga.
-import { N, C, NC, H, MAR, R, RB, NCOL, NCH, dir, col, daCol, pedaco, dentro, B, INFO, VAZADO, LUZ, regras, sorte, acaso } from './base.js';
+import { N, C, NC, H, MAR, R, RB, NCOL, NCH, dir, col, daCol, pedaco, dentro, B, INFO, VAZADO, LUZ, regras, sorte, acaso, ehLua } from './base.js';
+import { mapas, geraLua, preencheLua } from './lua.js';
 let G = null;
 
 function ruido(s) {
@@ -35,13 +36,15 @@ export function gera(palavra, diz = () => {}) {
   G = { g, h, w, b, far, farSet: new Set(far), n1, n2, n3, ch: new Map(), ed: new Map() }; return G;
 }
 
+let mapasLua = null; export async function prepara(palavra, diz = () => {}) { if (!ehLua(palavra)) return gera(palavra, diz); const g = regras(palavra); mapasLua ??= await mapas(); const r = geraLua(g, mapasLua, { ruido, fbm }, diz); G = { g, ...r, farSet: new Set(r.far), ch: new Map(), ed: new Map() }; return G; }
+
 /* ---------- Blocos de um pedaço ---------- */
 const alt5 = (f, i, j) => { const a = Math.floor(i / 5), e = Math.floor(j / 5), s = f * 4099 + a * 131 + e * 7919 + G.g.s; return i - a * 5 === Math.floor(acaso(s, 1) * 5) && j - e * 5 === Math.floor(acaso(s, 2) * 5) ? acaso(s, 3) : 9; };
 const DENS = [0, .04, .1, .72, .95, .16, .14, .7, .05, .06];
-export function arvore(c) { if (G.w[c] || G.h[c] < MAR + 1 || G.farSet.has(c)) return 0; const b = G.b[c]; if (!DENS[b]) return 0; const [f, i, j] = daCol(c); if (alt5(f, i, j) > DENS[b]) return 0; if (b === 9 && G.h[c] > 60) return 0; return b === 6 ? 4 : b === 7 || b === 8 || b === 9 ? 2 : b === 4 ? 3 : b === 1 || b === 5 ? 5 : G.g.arvore === 1 ? 6 : 1; }
-const casca = c => { const b = G.b[c], h = G.h[c]; if (G.w[c]) return b === 0 ? B.areia : h % 3 ? B.areia : B.barro; return b === 1 || b === 6 ? B.areia : b === 5 ? B.seca : b === 8 ? B.neve : b === 9 ? (h > 57 - acaso(c, 8) * 5 ? B.neve : B.pedra) : b === 7 && acaso(c, 9) < .25 ? B.neve : B.grama; };
+export function arvore(c) { if (G.g.lua || G.w[c] || G.h[c] < MAR + 1 || G.farSet.has(c)) return 0; const b = G.b[c]; if (!DENS[b]) return 0; const [f, i, j] = daCol(c); if (alt5(f, i, j) > DENS[b]) return 0; if (b === 9 && G.h[c] > 60) return 0; return b === 6 ? 4 : b === 7 || b === 8 || b === 9 ? 2 : b === 4 ? 3 : b === 1 || b === 5 ? 5 : G.g.arvore === 1 ? 6 : 1; }
+const casca = c => { if (G.g.lua) return B.reg2; const b = G.b[c], h = G.h[c]; if (G.w[c]) return b === 0 ? B.areia : h % 3 ? B.areia : B.barro; return b === 1 || b === 6 ? B.areia : b === 5 ? B.seca : b === 8 ? B.neve : b === 9 ? (h > 57 - acaso(c, 8) * 5 ? B.neve : B.pedra) : b === 7 && acaso(c, 9) < .25 ? B.neve : B.grama; };
 export function blocos(id) {
-  let V = G.ch.get(id); if (V) { G.ch.delete(id); G.ch.set(id, V); return V; } V = new Uint8Array(C * C * H); const ci = id % NC, r = (id - ci) / NC, cj = r % NC, f = (r - cj) / NC, i0 = ci * C, j0 = cj * C, v = [0, 0, 0], { h, w, b, n1, n2, n3 } = G;
+  let V = G.ch.get(id); if (V) { G.ch.delete(id); G.ch.set(id, V); return V; } V = new Uint8Array(C * C * H); if (G.g.lua) { const i = id % NC, r = (id - i) / NC, j = r % NC; preencheLua(G, V, (r - j) / NC, i * C, j * C); return guardaV(id, V); } const ci = id % NC, r = (id - ci) / NC, cj = r % NC, f = (r - cj) / NC, i0 = ci * C, j0 = cj * C, v = [0, 0, 0], { h, w, b, n1, n2, n3 } = G;
   for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
     const c = (f * N + j0 + j) * N + i0 + i, o = (j * C + i) * H, a = h[c], topo = casca(c), fundo = b[c] === 1 || b[c] === 6 || G.w[c] ? B.areia : b[c] === 9 ? B.pedra : B.terra; dir(f, i0 + i + .5, j0 + j + .5, v); V[o] = B.nucleo;
     for (let k = 1; k <= a; k++) { let x = k === a ? topo : k > a - 3 ? fundo : B.pedra; const q = RB + k; if (x === B.pedra && k < a - 3) { const s = acaso(c, k + 100); if (s < .016) { const m = n3(v[0] * q * .13, v[1] * q * .13, v[2] * q * .13); x = m > .28 ? B.carvao : m < -.28 ? B.ferro : k < 16 && s < .006 ? B.cristal : x; } } V[o + k] = x;
@@ -58,8 +61,9 @@ export function blocos(id) {
     else { const q = t === 3 ? 3 : t === 5 ? 3 : 2, z = t === 5 ? 1 : q; for (let x = -q; x <= q; x++) for (let y = -q; y <= q; y++) for (let k = -z; k <= z; k++) if ((x * x + y * y) / (q * q + .6) + k * k / (z * z + .4) <= 1 + acaso(c + x * 7 + y * 53, k + 9) * .25 - .1) poe(i + x, j + y, a + A + k, G.g.arvore === 2 && t === 1 && s > .6 ? B.chapeu : B.folha); }
     for (let k = 1; k <= A; k++) poe(i, j, a + k, t === 6 ? B.talo : B.tronco, 1);
   }
-  const e = G.ed.get(id); if (e) for (const k in e) V[k] = e[k]; G.ch.set(id, V); if (G.ch.size > 700) G.ch.delete(G.ch.keys().next().value); return V;
+  return guardaV(id, V);
 }
+function guardaV(id, V) { const e = G.ed.get(id); if (e) for (const k in e) V[k] = e[k]; G.ch.set(id, V); if (G.ch.size > 700) G.ch.delete(G.ch.keys().next().value); return V; }
 
 /* ---------- Malha: luz que se espalha, cantos escurecidos e só as faces que aparecem ---------- */
 const P = 10, S = C + 2 * P, DI = H, DJ = H * S, PASSO = [DI, -DI, DJ, -DJ, 1, -1];
@@ -105,8 +109,9 @@ export function longe() {
 }
 
 /* ---------- Conversa com a página ---------- */
-if (typeof self !== 'undefined' && typeof document === 'undefined' && self.postMessage) self.onmessage = ({ data: m }) => {
-  if (m.t === 'novo') { gera(m.palavra, x => postMessage({ t: 'passo', x, n: m.n })); for (const id in m.ed) G.ed.set(+id, m.ed[id]); const L = longe(), { h, w, b, far } = G, cop = [h.slice(), w.slice(), b.slice()]; postMessage({ t: 'mapa', n: m.n, h: cop[0], w: cop[1], b: cop[2], far, ...L }, [...cop.map(x => x.buffer), ...L.M.flatMap(x => [x.p.buffer, x.d.buffer, x.m.buffer]), L.nuvem.p.buffer, L.nuvem.d.buffer]); }
+if (typeof self !== 'undefined' && typeof document === 'undefined' && self.postMessage) { let fila = Promise.resolve(); self.onmessage = ({ data: m }) => { fila = fila.then(() => trata(m)).catch(e => setTimeout(() => { throw e; })); }; }
+async function trata(m) {
+  if (m.t === 'novo') { await prepara(m.palavra, x => postMessage({ t: 'passo', x, n: m.n })); for (const id in m.ed) G.ed.set(+id, m.ed[id]); const L = longe(), { h, w, b, far } = G, cop = [h.slice(), w.slice(), b.slice()]; postMessage({ t: 'mapa', n: m.n, h: cop[0], w: cop[1], b: cop[2], tom: G.tom, far, ...L }, [...cop.map(x => x.buffer), ...L.M.flatMap(x => [x.p.buffer, x.d.buffer, x.m.buffer]), L.nuvem.p.buffer, L.nuvem.d.buffer]); }
   if (m.t === 'malha') { const r = malha(m.id); postMessage({ t: 'malha', n: m.n, id: m.id, ...r }, [r.op.p.buffer, r.op.d.buffer, r.ag.p.buffer, r.ag.d.buffer, r.vox.buffer]); }
   if (m.t === 'bloco') { const id = pedaco(m.c), o = dentro(m.c, m.k); blocos(id)[o] = m.b; if (!G.ed.has(id)) G.ed.set(id, {}); G.ed.get(id)[o] = m.b; }
-};
+}

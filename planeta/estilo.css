@@ -14,6 +14,7 @@ h1{margin:0;font:700 clamp(40px,12vw,76px)/1 var(--px);overflow-wrap:anywhere}he
 #palavra{flex:1;height:50px;padding:0 14px;background:#fdfaf0;color:#17141d;font:700 22px var(--px);-webkit-user-select:text;user-select:text}
 #dado{width:50px;padding:0;display:grid;place-items:center}#dado svg,#bussola svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5}
 #descer{min-height:58px;font-size:24px;font-weight:700;background:var(--ac);color:#17141d}
+#viagem{font-size:19px}
 #jogo{position:fixed;inset:0;pointer-events:none}#jogo button{pointer-events:auto}
 #lugar{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));display:grid;text-shadow:0 2px 0 #0009;max-width:42%}#bioma{font:700 24px/1.1 var(--px)}#farol{font-size:15px}
 #acima{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:8px}#acima button{min-height:44px;font-size:16px;padding:0 12px}
