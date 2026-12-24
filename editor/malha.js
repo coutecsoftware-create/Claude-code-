@@ -348,9 +348,15 @@ export function suavizar(m, niveis = 1) {
   }
   return m;
 }
-export function espelhar(m, { eixo = 0, solda: s = true } = {}) {
-  const eps = s ? 1e-3 : -1, v = m.v.map(p => { if (Math.abs(p[eixo]) > eps) return p; const q = p.slice(); q[eixo] = 0; return q; }), id = v.map((p, i) => { if (Math.abs(p[eixo]) <= eps) return i; const q = p.slice(); q[eixo] = -q[eixo]; return v.push(q) - 1; });
-  const f = m.f.filter(x => !x.v.every(a => id[a] === a)); return { v, f: f.concat(f.map(x => ({ v: x.v.map(a => id[a]).reverse(), m: x.m }))) };
+// Corta a malha no plano do centro e fica com um dos lados.
+export function metade(m, eixo = 0, lado = 1) {
+  const v = m.v.map(p => { if (Math.abs(p[eixo]) > 1e-3) return p; const q = p.slice(); q[eixo] = 0; return q; }), n = new Map(), f = [];
+  for (const x of m.f) { const r = []; x.v.forEach((a, i) => { const b = x.v[(i + 1) % x.v.length], A = v[a][eixo] * lado, B = v[b][eixo] * lado; if (A >= 0) r.push(a); if (A * B < 0) { const k = chave(a, b); if (!n.has(k)) { const q = mix(v[a], v[b], A / (A - B)); q[eixo] = 0; n.set(k, v.push(q) - 1); } r.push(n.get(k)); } }); if (r.length > 2 && r.some(a => v[a][eixo] !== 0)) f.push({ v: r, m: x.m }); }
+  return limpa({ v, f }).malha;
+}
+export function espelhar(m, { eixo = 0, lado = 0 } = {}) {
+  m = metade(m, eixo, lado ? -1 : 1); const v = m.v.slice(), id = m.v.map((p, i) => { if (p[eixo] === 0) return i; const q = p.slice(); q[eixo] = -q[eixo]; return v.push(q) - 1; });
+  return { v, f: m.f.concat(m.f.map(x => ({ v: x.v.map(a => id[a]).reverse(), m: x.m }))) };
 }
 export function repetir(m, { n = 3, x = 1.2, y = 0, z = 0, giro = 0 } = {}) {
   let mi = [1e9, 1e9, 1e9], ma = [-1e9, -1e9, -1e9]; for (const p of m.v) for (let i = 0; i < 3; i++) { mi[i] = Math.min(mi[i], p[i]); ma[i] = Math.max(ma[i], p[i]); }
@@ -374,7 +380,7 @@ export function enrugar(m, { a = .2, tam = 1, s = 1 } = {}) { const N = normaisD
 
 export const modificadores = {
   suavizar: { nome: 'Suavizar', campos: { n: ['Níveis', 1, 1, 3, 1] }, roda: (m, p) => { let n = p.n; while (n > 1 && m.f.length * 4 ** n > 60000) n--; return suavizar(m, n); } },
-  espelhar: { nome: 'Espelho', campos: { eixo: ['Eixo', 0, ['X', 'Y', 'Z']] }, roda: (m, p) => espelhar(m, p) },
+  espelhar: { nome: 'Espelho', campos: { eixo: ['Eixo', 0, ['X', 'Y', 'Z']], lado: ['Copiar o lado', 0, ['+', '−']] }, roda: (m, p) => espelhar(m, p) },
   repetir: { nome: 'Repetir', campos: { n: ['Cópias', 3, 1, 40, 1], x: ['Distância X', 1.2, -5, 5, .05], y: ['Distância Y', 0, -5, 5, .05], z: ['Distância Z', 0, -5, 5, .05], giro: ['Giro por cópia', 0, -180, 180, 1] }, roda: repetir },
   chanfro: { nome: 'Chanfro', campos: { l: ['Largura', .08, 0, 1, .01], g: ['Só acima de (graus)', 30, 1, 90, 1] }, roda: (m, p) => p.l > 0 ? chanfrar(m, arestasVivas(m, p.g), p)?.malha || m : m },
   espessura: { nome: 'Espessura', campos: { e: ['Espessura', .1, -1, 1, .01] }, roda: espessura },
@@ -428,4 +434,64 @@ export function paraTela(m, suave = 0) {
     grupos.push({ ini, n: pos.length / 3 - ini, m: mt });
   }
   return { pos: new Float32Array(pos), nor: new Float32Array(nor), face, vert, grupos };
+}
+
+/* ---------- Segunda leva: ligar, dissolver, arredondar, achatar, texturas ---------- */
+// Segue arestas orientadas [a, b] e devolve os laços fechados, ou null se alguma ponta sobrar.
+function lacos(pares) {
+  const prox = new Map(); for (const [a, b] of pares) { if (prox.has(a)) return null; prox.set(a, b); }
+  const r = []; while (prox.size) { const ini = prox.keys().next().value, L = []; let a = ini; do { const b = prox.get(a); if (b === undefined) return null; prox.delete(a); L.push(a); a = b; } while (a !== ini); r.push(L); } return r;
+}
+// Liga duas aberturas (ou duas faces) com uma faixa de faces.
+export function ligar(m, tipo, sel) {
+  let L, f = m.f;
+  if (tipo === 'f') { if (sel.size !== 2) return null; L = [...sel].map(i => m.f[i].v.slice()); if (L[0].some(a => L[1].includes(a))) return null; f = m.f.filter((_, i) => !sel.has(i)); }
+  else { const E = arestas(m), S = tipo === 'e' ? sel : converter(m, 'v', sel, 'e'), P = []; for (const k of S) { const fs = E.get(k); if (fs?.length !== 1) continue; const x = m.f[fs[0]].v; let [a, b] = pontas(k); if (x[(x.indexOf(a) + 1) % x.length] === b) [a, b] = [b, a]; P.push([a, b]); } L = P.length ? lacos(P) : null; if (L?.length !== 2) return null; }
+  let [A, B] = L; if (A.length < B.length) [A, B] = [B, A]; B = B.slice().reverse(); const n = A.length, k = B.length, d = (i, j) => comp(sub(m.v[A[i % n]], m.v[B[j % k]]));
+  let melhor = 0, md = Infinity; for (let s = 0; s < k; s++) { let t = 0; for (let i = 0; i < n; i++) t += d(i, s + Math.floor(i * k / n)); if (t < md) { md = t; melhor = s; } }
+  B = B.map((_, j) => B[(j + melhor) % k]); const novas = [], mt = m.f[0]?.m || 0; let j = 0;
+  for (let i = 0; i < n; i++) { const alvo = Math.floor((i + 1) * k / n), a = A[i], b = A[(i + 1) % n]; novas.push({ v: alvo > j ? [a, b, B[(j + 1) % k], B[j % k]] : [a, b, B[j % k]], m: mt }); j = alvo; }
+  const r = { v: m.v, f: f.concat(novas) }; return { malha: r, tipo: 'f', sel: new Set(novas.map((_, i) => f.length + i)) };
+}
+export function dissolver(m, sel) {
+  if (sel.size < 2) return null; const some = new Set(), novas = [];
+  for (const g of componentes(m, sel)) { if (g.length < 2) continue; const D = new Map(); for (const i of g) m.f[i].v.forEach((a, j, L) => { const b = L[(j + 1) % L.length]; D.has(b + '>' + a) ? D.delete(b + '>' + a) : D.set(a + '>' + b, [a, b]); }); const L = lacos([...D.values()]); if (L?.length !== 1) return null; g.forEach(i => some.add(i)); novas.push({ v: L[0], m: m.f[g[0]].m }); }
+  if (!novas.length) return null; const f = m.f.filter((_, i) => !some.has(i)), r = limpa({ v: m.v, f: f.concat(novas) }); return { malha: r.malha, tipo: 'f', sel: new Set(novas.map((_, i) => f.length + i)) };
+}
+// Chanfro arredondado: corta de novo as quinas do corte anterior, cada vez mais fino.
+export function arredondar(m, sel, { l = .15, n = 1 } = {}) {
+  let r = chanfrar(m, sel, { l }); if (!r) return null;
+  for (let k = 1, w = l * .37; k < n; k++, w *= .5) { const E = arestas(r.malha), S = new Set(); for (const [c, f] of E) if (f.length === 2 && (r.sel.has(f[0]) || r.sel.has(f[1])) && dot(normal(r.malha, r.malha.f[f[0]]), normal(r.malha, r.malha.f[f[1]])) < .985) S.add(c); const antes = r, q = S.size ? chanfrar(r.malha, S, { l: w }) : null; if (!q) return antes; const c = new Set(q.sel); q.malha.f.forEach((x, i) => { if (i < antes.malha.f.length && antes.sel.has(i)) c.add(i); }); r = { ...q, sel: c }; }
+  return r;
+}
+export function achatar(m, tipo, sel, { eixo = 1 } = {}) { const V = vertices(m, tipo, sel); if (V.size < 2) return null; const c = media([...V].map(i => m.v[i]))[eixo]; return { malha: { v: m.v.map((p, i) => { if (!V.has(i)) return p; const q = p.slice(); q[eixo] = c; return q; }), f: m.f }, tipo, sel }; }
+export function ligados(m, tipo, sel) { let V = vertices(m, tipo, sel), n = -1; const viz = vizinhos(m), fila = [...V]; while (fila.length) for (const b of viz[fila.pop()]) if (!V.has(b)) { V.add(b); fila.push(b); } return tipo === 'v' ? V : converter(m, 'v', V, tipo); }
+export function curvar(m, { g = 90 } = {}) { const [y0, H] = faixaY(m), a = g * Math.PI / 180; if (Math.abs(a) < 1e-3) return m; const R = H / a; return { v: m.v.map(p => { const t = (p[1] - y0) / H * a, r = R - p[0]; return [R - r * Math.cos(t), y0 + r * Math.sin(t), p[2]]; }), f: m.f }; }
+export function esferizar(m, { k = .5 } = {}) { const c = media(m.v), R = m.v.reduce((s, p) => s + comp(sub(p, c)), 0) / m.v.length; return { v: m.v.map(p => mix(p, soma(c, vezes(uni(sub(p, c)), R)), k)), f: m.f }; }
+export function ondular(m, { a = .15, c = 1, fase = 0 } = {}) { return { v: m.v.map(p => [p[0], p[1] + Math.sin((Math.hypot(p[0], p[2]) / c + fase) * Math.PI * 2) * a, p[2]]), f: m.f }; }
+export function armacao(m, { l = .1, e = .08 } = {}) { const n = m.f.length, r = inserir(m, new Set(m.f.keys()), { t: l }).malha; return espessura(limpa({ v: r.v, f: r.f.slice(n) }).malha, { e }); }
+Object.assign(modificadores, {
+  corte: { nome: 'Corte com objeto', alvo: true, campos: { op: ['Conta', 0, ['Cortar', 'Unir', 'Só o comum']] }, roda: m => m }, // a conta usa outro objeto: é feita em app.js
+  chanfro: { nome: 'Chanfro', campos: { l: ['Largura', .08, 0, 1, .01], n: ['Suavidade', 1, 1, 3, 1], g: ['Só acima de (graus)', 30, 1, 90, 1] }, roda: (m, p) => p.l > 0 ? arredondar(m, arestasVivas(m, p.g), p)?.malha || m : m },
+  curvar: { nome: 'Curvar', campos: { g: ['Graus', 90, -360, 360, 5] }, roda: curvar },
+  esferizar: { nome: 'Esferizar', campos: { k: ['Quanto', .5, -1, 2, .01] }, roda: esferizar },
+  ondular: { nome: 'Ondas', campos: { a: ['Altura', .15, 0, 2, .01], c: ['Comprimento', 1, .1, 10, .05], fase: ['Fase', 0, 0, 1, .01] }, roda: ondular },
+  armacao: { nome: 'Armação', campos: { l: ['Largura', .1, .01, 1, .01], e: ['Espessura', .08, .01, 1, .01] }, roda: armacao },
+});
+Object.assign(formas, {
+  tubo({ r = 1, ri = .7, h = 2, n = 24 } = {}) { const v = [], f = [], P = [[r, -h / 2], [r, h / 2], [ri, h / 2], [ri, -h / 2]]; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; for (const [q, y] of P) v.push([Math.sin(a) * q, y, Math.cos(a) * q]); } for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const j = (i + 1) % n, l = (k + 1) % 4; f.push(F([i * 4 + k, j * 4 + k, j * 4 + l, i * 4 + l])); } return { v, f }; },
+  capsula({ r = .6, h = 1, n = 20 } = {}) { const p = [], k = 6; for (let i = 0; i <= k; i++) { const a = i / k * Math.PI / 2; p.push([i ? Math.sin(a) * r : 0, -h / 2 - Math.cos(a) * r]); } for (let i = k; i >= 0; i--) { const a = i / k * Math.PI / 2; p.push([i ? Math.sin(a) * r : 0, h / 2 + Math.cos(a) * r]); } return formas.torno({ perfil: p, n }); },
+  engrenagem({ r = 1, dentes = 12, h = .4, furo = .3 } = {}) { const p = []; for (let i = 0; i < dentes; i++) for (const [t, q] of [[0, .82], [.18, .82], [.3, 1], [.62, 1], [.74, .82]].slice(1)) { const a = (i + t) / dentes * Math.PI * 2; p.push([Math.sin(a) * r * q, Math.cos(a) * r * q, a]); } const n = p.length, v = [], f = []; for (const [x, z, a] of p) v.push([x, -h / 2, z], [x, h / 2, z], [Math.sin(a) * furo, h / 2, Math.cos(a) * furo], [Math.sin(a) * furo, -h / 2, Math.cos(a) * furo]); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const j = (i + 1) % n, l = (k + 1) % 4; f.push(F([i * 4 + k, j * 4 + k, j * 4 + l, i * 4 + l])); } return { v, f }; },
+  escada({ n = 8, l = 1.4, a = .2, p = .3 } = {}) { const perfil = [[0, 0]]; for (let i = 0; i < n; i++) perfil.push([i * p, (i + 1) * a], [(i + 1) * p, (i + 1) * a]); perfil.push([n * p, 0]); const c = perfil.filter((q, i) => i === 0 || q[0] !== perfil[i - 1][0] || q[1] !== perfil[i - 1][1]), k = c.length, v = [-l / 2, l / 2].flatMap(x => c.map(([z, y]) => [x, y, n * p / 2 - z])), f = [F(c.map((_, i) => k - 1 - i)), F(c.map((_, i) => k + i)), ...c.map((_, i) => F([i, (i + 1) % k, (i + 1) % k + k, i + k]))]; return normaisParaFora({ v, f }); },
+});
+// Coordenadas de textura por projeção, um par por canto de triângulo.
+export function projetar(pos, ini, n, { proj = 'caixa', esc = 1 } = {}) {
+  const uv = new Float32Array(n * 2), k = 1 / esc;
+  for (let t = 0; t < n; t += 3) {
+    const P = [0, 1, 2].map(i => { const o = (ini + t + i) * 3; return [pos[o], pos[o + 1], pos[o + 2]]; }), N = cruz(sub(P[1], P[0]), sub(P[2], P[0])), A = N.map(Math.abs); let q;
+    if (proj === 'plano') q = P.map(p => [p[0], p[1]]); else if (proj === 'caixa') q = P.map(p => A[1] >= A[0] && A[1] >= A[2] ? [p[0], -p[2] * Math.sign(N[1] || 1)] : A[0] >= A[2] ? [-p[2] * Math.sign(N[0]), p[1]] : [p[0] * Math.sign(N[2]), p[1]]);
+    else { q = P.map(p => { const r = Math.hypot(p[0], p[2]); return [Math.atan2(p[0], p[2]) / Math.PI, proj === 'esfera' ? Math.atan2(p[1], r) / Math.PI * 2 : p[1], r]; }); const b = q.find(x => x[2] > 1e-6) || q[0]; q.forEach(x => { if (x[2] < 1e-6) x[0] = b[0]; while (x[0] - b[0] > 1) x[0] -= 2; while (x[0] - b[0] < -1) x[0] += 2; }); }
+    q.forEach((x, i) => { uv[(t + i) * 2] = x[0] * k + .5; uv[(t + i) * 2 + 1] = x[1] * k + .5; });
+  }
+  return uv;
 }
