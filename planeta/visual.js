@@ -8,8 +8,8 @@ float sombraPerto(vec3 v,vec3 n){return sombraP(v,n,.0005);}
 // Luz da cidade: fraca nas ruas, de dia claro dentro do domo e das salas
 vec3 luzCid(vec3 v){float q=distance(v,cid.xyz);return (vec3(.95,.90,.84)*(.27*smoothstep(330.,130.,q)+sala*smoothstep(26.,12.,length(v)))+vec3(1.,.96,.90)*.60*smoothstep(48.,43.,q))*cid.w;}
 // O solo da Lua devolve a luz para o lado de onde ela veio: por isso a Lua cheia parece um disco chato e o chão brilha em volta da sua sombra.
-vec3 luzSolo(vec3 k,vec3 n,vec3 v,float s){vec3 e=-normalize(v);float a=max(dot(n,solV),0.),b=max(dot(n,e),.0),g=dot(solV,e),ls=a/(a+b+.08)*1.35,o=1.+.55*exp((g-1.)*9.);vec3 c=k*(mix(a*1.15,ls,.5)*o*s*3.1+vec3(.020,.023,.029)*(1.+baixo*1.5)*(1.+.5*dot(n,cimaV)));
-if(cid.w>0.){float h=dot(n,cimaV),z=dot(n,normalize(cross(cimaV,vec3(.3,.2,1.))));c+=k*luzCid(v)*(.58+.42*h)*(1.-.30*z*sign(z)+.10*z);}
+vec3 lcG=vec3(0.);vec3 luzSolo(vec3 k,vec3 n,vec3 v,float s){vec3 e=-normalize(v);float a=max(dot(n,solV),0.),b=max(dot(n,e),.0),g=dot(solV,e),ls=a/(a+b+.08)*1.35,o=1.+.55*exp((g-1.)*9.);vec3 c=k*(mix(a*1.15,ls,.5)*o*s*3.1+vec3(.020,.023,.029)*(1.+baixo*1.5)*(1.+.5*dot(n,cimaV)));
+if(cid.w>0.){float h=dot(n,cimaV),z=dot(n,normalize(cross(cimaV,vec3(.3,.2,1.))));lcG=luzCid(v);c+=k*lcG*(.58+.42*h)*(1.-.30*z*sign(z)+.10*z);}
 if(farol>0.){vec3 d=v-farolP;float l=length(d);d/=l;c+=k*farol*smoothstep(.80,.95,dot(d,farolD))*max(dot(n,-d),0.)*vec3(1.,.95,.86)*26./(4.+l*l*.35);}return c;}
 vec4 fim(vec3 c,float a){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545));return vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,a);}
 `;
@@ -65,12 +65,23 @@ vO*=length(instanceMatrix[0].xyz);
 `), GASTO = `uniform sampler2D solo;varying vec3 vO,vM;vec3 gasto(float g,float l){vec3 q=abs(vM);vec2 u=q.x>q.y&&q.x>q.z?vO.zy:q.y>q.z?vO.xz:vO.xy;return textureLod(solo,u*g,log2(max(1.,l*g*1.6))).rgb-.5;}`;
 export const matPeca = mat(VPT, LUZ + GASTO + `varying vec3 vV,vN;varying vec4 vC;void main(){vec3 n=normalize(vN),e=-normalize(vV);if(!gl_FrontFacing&&abs(vC.a-.02)>.004)n=-n;/* folhas (.02) guardam a normal da copa */float l=length(vV);vec3 k=vC.rgb;float lu=dot(k,vec3(.3,.55,.15));
 if(vC.a>.5){k=mix(vec3(lu),k,.8);gl_FragColor=fim(k*(vC.a-.5)*6.*(cid.w>0.?.04+.96*smoothstep(0.,.4,cid.w):1.),1.);return;}
-k=mix(vec3(lu),k,.7);float m=min(vC.a*2.,1.),folha=step(.385,vC.a)*step(vC.a,.415),r=mix(.66,.36,m),pe=1.-smoothstep(18.,60.,l);
+k=mix(vec3(lu),k,.7);float qc=cid.w>0.?distance(vV,cid.xyz):99.;if(abs(vC.a-.02)<.004){/* folhas: conta curta, porque são muitas umas sobre as outras */float a=max(dot(n,solV),0.);a*=smoothstep(.02,.13,a);gl_FragColor=fim(luzSolo(k,n,vV,0.)+k*(a*(a>0.?sombraPerto(vV,n)*step(0.,dot(cimaV,solV)+.05):0.)*2.9+(.5-.5*dot(n,cimaV))*.24*min(max(dot(cimaV,solV)+.06,0.),.8)),1.);return;}float m=min(vC.a*2.,1.),folha=step(.385,vC.a)*step(vC.a,.415),r=mix(.66,.36,m),pe=1.-smoothstep(18.,60.,l);
+
+#ifndef LEVE
 if(pe>0.){vec3 t=gasto(mix(.42,.9,folha),l)*pe;vec3 X=normalize(cross(n,cimaV+vec3(.31,.17,.05))),Y=cross(n,X);n=normalize(n+(X*t.r+Y*t.g)*mix(.22,1.9,folha));k*=1.+t.b*mix(.5,.3,folha);r=clamp(r+t.b*.45,.2,.95);}
-r=mix(r,.24,folha);float ar=smoothstep(43.,50.,cid.w>0.?distance(vV,cid.xyz):99.)*(1.-sala),po=ar*smoothstep(.35,1.,dot(n,cimaV))*.35*(1.-folha);k=mix(k,vec3(.17,.16,.15),po);m*=1.-po;r=mix(r,.9,po);
-float a=max(dot(n,solV),0.),nv=max(dot(n,e),.04),dia=max(dot(cimaV,solV)+.06,0.);a*=smoothstep(.02,.13,a);float s=sombraPerto(vV,n)*step(0.,dot(cimaV,solV)+.05),r2=r*r,nh=max(dot(n,normalize(solV+e)),0.),d=nh*nh*(r2*r2-1.)+1.;
-vec3 f0=mix(vec3(.04),k,m),kd=k*(1.-m*.88),F=f0+(max(vec3(1.-r),f0)-f0)*pow(1.-nv,5.),c=luzSolo(kd+f0*.25,n,vV,0.)+kd*(a*s*2.9+(.5-.5*dot(n,cimaV))*.30*min(dia,.8));
-c+=f0*min(r2*r2/(3.14*d*d),14.)*a*s*2.2/(4.*mix(nv,1.,r2)*mix(a,1.,r2)+.05);float up=dot(reflect(-e,n),cimaV);vec3 am=mix(vec3(.30,.29,.27)*min(dia*1.3,.9)*ar,vec3(.012,.014,.02),smoothstep(-.12-r*.3,.10+r*.5,up));if(cid.w>0.)am+=luzCid(vV)*mix(.30,.62,smoothstep(-.4,.7,up));c+=F*am*(1.25-r*.7);gl_FragColor=fim(c,1.);}`, { side: T.DoubleSide });
+#endif
+r=mix(r,.24,folha);float ar=smoothstep(43.,50.,qc)*(1.-sala),po=ar*smoothstep(.35,1.,dot(n,cimaV))*.35*(1.-folha);k=mix(k,vec3(.17,.16,.15),po);m*=1.-po;r=mix(r,.9,po);
+float a=max(dot(n,solV),0.),nv=max(dot(n,e),.04),dia=max(dot(cimaV,solV)+.06,0.);a*=smoothstep(.02,.13,a);float s=a>0.?sombraPerto(vV,n)*step(0.,dot(cimaV,solV)+.05):0.,br=max(smoothstep(.02,.12,m),1.-smoothstep(26.,44.,l)),r2=r*r,nh=max(dot(n,normalize(solV+e)),0.),d=nh*nh*(r2*r2-1.)+1.;
+vec3 f0=mix(vec3(.04),k,m),kd=k*(1.-m*.88),F=f0+(max(vec3(1.-r),f0)-f0)*mix(.28,1.,m)*pow(1.-nv,5.),c=luzSolo(kd+f0*.25,n,vV,0.)+kd*(a*s*2.9+(.5-.5*dot(n,cimaV))*.30*min(dia,.8));
+
+#ifndef LEVE
+if(br>0.){vec3 lc=c;c+=f0*min(r2*r2/(3.14*d*d),14.)*a*s*2.2/(4.*mix(nv,1.,r2)*mix(a,1.,r2)+.05);float up=dot(reflect(-e,n),cimaV);vec3 am=mix(vec3(.30,.29,.27)*min(dia*1.3,.9)*ar,vec3(.012,.014,.02),smoothstep(-.12-r*.3,.10+r*.5,up));if(cid.w>0.)am+=lcG*mix(.30,.62,smoothstep(-.4,.7,up));c+=F*am*(1.25-r*.7);c=mix(lc,c,br);}
+#else
+c+=f0*(.10+.5*max(dot(n,cimaV),0.));/* metal sem reflexo, para celular fraco */
+#endif
+gl_FragColor=fim(c,1.);}`, { side: T.DoubleSide });
+// Versão leve das peças, sem reflexo nem desgaste
+export const pecaLeve = v => { if (!!matPeca.defines?.LEVE === !!v) return; matPeca.defines = v ? { LEVE: 1 } : {}; matPeca.needsUpdate = true; };
 export const matPedra = mat(VPT, LUZ + GASTO + `varying vec3 vV,vN;varying vec4 vC;void main(){vec3 n=normalize(vN),k=vC.rgb;float l=length(vV),pe=1.-smoothstep(16.,50.,l);if(pe>0.){vec3 t=gasto(.31,l)*pe,g=gasto(1.3,l)*pe*smoothstep(9.,4.,l);t+=g*.6;vec3 X=normalize(cross(n,cimaV+vec3(.31,.17,.05))),Y=cross(n,X);n=normalize(n+(X*t.r+Y*t.g)*1.5);k*=1.+t.b*1.1;}k=mix(k,vec3(.165,.158,.148),smoothstep(.55,1.,dot(n,cimaV))*.4);gl_FragColor=fim(luzSolo(k,n,vV,l<60.?sombraPerto(vV,n):1.),1.);}`);
 export const matDecalque = mat(`varying vec2 vU;varying float vL;void main(){vU=uv;vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);vL=length(m.xyz);gl_Position=projectionMatrix*m;}`, `varying vec2 vU;varying float vL;uniform float modo;void main(){vec2 p=vU*2.-1.;float a;if(modo<.5){float w=.62-.16*smoothstep(-.1,.5,p.y)*smoothstep(1.,.3,p.y)+.1*p.y;float d=max(abs(p.x)/w,abs(p.y)*1.02);a=smoothstep(1.,.86,d)*(.45+.4*step(.42,fract(p.y*4.6)));}else a=smoothstep(1.,.7,abs(p.x))*(.25+.4*step(.5,fract(p.y*3.+abs(p.x))));gl_FragColor=vec4(0.,0.,0.,a*.62*(1.-smoothstep(25.,60.,vL)));}`, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, u: { modo: { value: 0 } } });
 export const matPo = mat(`attribute float vida;varying float vA;uniform float tam;void main(){vA=vida;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(tam*(1.4-vida*.6)/max(.3,-m.z),1.,90.);gl_Position=projectionMatrix*m;}`, LUZ + `varying float vA;void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);if(d>1.||vA<=0.)discard;gl_FragColor=fim(vec3(.34,.33,.31)*(.12+max(dot(cimaV,solV),0.)*2.2+farol*.15),(1.-d)*vA*.5);}`, { transparent: true, depthWrite: false, u: { tam: { value: 60 } } });
