@@ -8,6 +8,7 @@ Jogo de exploração em 3D numa Lua em tamanho real (raio de 1.737,4 km, 1 unida
 - `casas.js`: a planta de Luápolis (domo, lojas, moradas, estufas, porto, mina, usina, trilho e paredes que barram). `gente.js`: os moradores, desenhados de uma vez só. `cidade.js`: rotinas, conversas, missões, trem, luneta, museu e o cachorro Parafuso.
 - `vida.js`: a oficina das estrelas, a casa do jogador, o que cada loja faz, a prova da escola e as cinco missões grandes.
 - `eagle.js`: a Eagle (medidas da NASA: 6,98 m de altura e 9,45 m entre as patas) e o jipe no estilo do da Apollo. `sondas.js`: as sondas em órbita. `orbita.js`: voo, piloto automático, leitura de sinais, fotos do alto e pouso manual.
+- `lentes.js`: a câmera. O jogo é pintado num quadro de 10 bits e só depois vai para a tela, com sombra de contato (SSAO), brilho das luzes (bloom), reflexo do Sol na lente, nitidez, cor de filme e grão. No nível 1 sai a sombra de contato, no 2 a sombra larga e no 3 o brilho.
 - `jogo.js`: controles, física, câmera, pulso, relógio, estrelas, álbum, órbita e níveis de gráfico. `som.js`: sons, música e voz, tudo feito na hora.
 - `mapa/`: `relevo.png` (Lua inteira), `r/` (1,3 km por ponto, em quadros), `s/` (cada pouso, 118 m por ponto; `a17v` é o vale da Apollo 17, `polo` é a região da cidade), `tom.jpg` (cor dos minerais), `solo.jpg` (textura do chão, gerada).
 - `node teste.mjs` confere o relevo.
